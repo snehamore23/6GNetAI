@@ -18,3 +18,27 @@ export function getNetworkMetrics(req, res, next) {
     next(error)
   }
 }
+
+/**
+ * Bandwidth monitoring controller.
+ * Reuses generateNetworkMetric() and returns only bandwidth-related fields.
+ */
+export function getBandwidthMetrics(req, res, next) {
+  try {
+    const metrics = generateNetworkMetric()
+
+    res.status(200).json({
+      success: true,
+      data: {
+        downloadSpeed: metrics.downloadSpeed,
+        uploadSpeed: metrics.uploadSpeed,
+        bandwidthUsage: metrics.bandwidthUsage,
+        networkStatus: metrics.networkStatus,
+        timestamp: metrics.timestamp,
+      },
+      timestamp: new Date().toISOString(),
+    })
+  } catch (error) {
+    next(error)
+  }
+}
