@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertCircle,
   ArrowDownCircle,
   ArrowUpCircle,
   Cpu,
@@ -25,6 +26,9 @@ import {
   INITIAL_ALERTS,
   INITIAL_DEVICES,
 } from './data/simulatedData'
+import { getBackendHealth } from './services/api'
+
+const HEALTH_POLL_INTERVAL_MS = 15000
 
 const PAGE_META = {
   overview: {
@@ -60,6 +64,57 @@ function App() {
   const [metrics, setMetrics] = useState(() => createInitialMetrics(18))
   const [devices] = useState(INITIAL_DEVICES)
   const [alerts, setAlerts] = useState(INITIAL_ALERTS)
+  const [backendStatus, setBackendStatus] = useState({
+    status: 'checking',
+    data: null,
+    error: null,
+    lastChecked: null,
+  })
+  const healthAbortRef = useRef(null)
+
+  const checkBackendHealth = useCallback(async ({ silent = false } = {}) => {
+    healthAbortRef.current?.abort()
+    const controller = new AbortController()
+    healthAbortRef.current = controller
+
+    if (!silent) {
+      setBackendStatus((prev) => ({ ...prev, status: 'checking', error: null }))
+    }
+
+    try {
+      const data = await getBackendHealth({ signal: controller.signal })
+      if (data?.status !== 'ok') {
+        throw new Error('Backend returned an unexpected health response.')
+      }
+      setBackendStatus({
+        status: 'connected',
+        data,
+        error: null,
+        lastChecked: new Date().toLocaleTimeString(),
+      })
+    } catch (error) {
+      if (error.name === 'AbortError') return
+      setBackendStatus({
+        status: 'disconnected',
+        data: null,
+        error: error.message || 'Unable to connect to backend API.',
+        lastChecked: new Date().toLocaleTimeString(),
+      })
+    }
+  }, [])
+
+  // Check backend health on mount and poll periodically so status stays accurate
+  useEffect(() => {
+    checkBackendHealth()
+    const pollId = setInterval(() => {
+      checkBackendHealth({ silent: true })
+    }, HEALTH_POLL_INTERVAL_MS)
+
+    return () => {
+      clearInterval(pollId)
+      healthAbortRef.current?.abort()
+    }
+  }, [checkBackendHealth])
 
   // Periodically append a new simulated telemetry point while live simulation is active
   useEffect(() => {
@@ -201,9 +256,31 @@ function App() {
           onOpenAlerts={() => setActiveTab('alerts')}
           onOpenMenu={() => setMobileMenuOpen(true)}
           lastUpdated={latest.time}
+          backendStatus={backendStatus}
+          onRetryBackend={() => checkBackendHealth()}
         />
 
         <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-6 p-4 sm:p-6">
+          {/* Backend disconnection notice (shown only when unreachable) */}
+          {backendStatus.status === 'disconnected' && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                <span>{backendStatus.error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => checkBackendHealth()}
+                className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1 font-medium text-rose-100 transition-colors hover:bg-rose-500/30"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           {/* Mobile simulation notice */}
           <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 md:hidden">
             <span>Simulated data only — not live 6G connectivity</span>

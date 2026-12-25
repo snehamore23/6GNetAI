@@ -1,4 +1,5 @@
 import { Bell, Menu, Pause, Play, RefreshCw } from 'lucide-react'
+import BackendStatusBadge from './BackendStatusBadge'
 
 function Topbar({
   title,
@@ -10,6 +11,8 @@ function Topbar({
   onOpenAlerts,
   onOpenMenu,
   lastUpdated,
+  backendStatus,
+  onRetryBackend,
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-navy-700/80 bg-navy-950/80 px-4 backdrop-blur-xl sm:px-6">
@@ -34,6 +37,12 @@ function Topbar({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        {/* Backend connection status badge */}
+        <BackendStatusBadge
+          backendStatus={backendStatus}
+          onRetry={onRetryBackend}
+        />
+
         {/* Simulated data pill */}
         <span className="hidden items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300 md:inline-flex">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />

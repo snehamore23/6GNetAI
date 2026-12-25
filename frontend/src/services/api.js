@@ -1,0 +1,87 @@
+const DEFAULT_API_URL = 'http://localhost:5000/api'
+const DEFAULT_TIMEOUT_MS = 5000
+
+// Read the backend base URL from Vite's environment variable and strip trailing slashes
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(
+  /\/+$/,
+  '',
+)
+
+/**
+ * Reusable wrapper around fetch for calling the 6GNetAI Express API.
+ * Adds JSON defaults, a request timeout, and clear error messages.
+ */
+export async function apiRequest(endpoint, options = {}) {
+  const { timeout = DEFAULT_TIMEOUT_MS, signal, headers, ...fetchOptions } = options
+  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
+  const url = `${API_BASE_URL}${path}`
+
+  const controller = new AbortController()
+  let timedOut = false
+
+  const timeoutId = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeout)
+
+  // Forward an external abort signal (e.g. React effect cleanup) into our controller
+  const handleExternalAbort = () => controller.abort()
+  if (signal) {
+    if (signal.aborted) {
+      clearTimeout(timeoutId)
+      const abortError = new DOMException('Request aborted', 'AbortError')
+      throw abortError
+    }
+    signal.addEventListener('abort', handleExternalAbort, { once: true })
+  }
+
+  try {
+    const response = await fetch(url, {
+      ...fetchOptions,
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        ...headers,
+      },
+    })
+
+    // Parse JSON when the server responds with JSON
+    const contentType = response.headers.get('content-type') || ''
+    const data = contentType.includes('application/json') ? await response.json() : null
+
+    if (!response.ok) {
+      const message =
+        data?.message || `Request failed with status ${response.status} (${response.statusText})`
+      const error = new Error(message)
+      error.status = response.status
+      throw error
+    }
+
+    return data
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(`Request timed out after ${timeout / 1000}s while contacting ${url}`)
+    }
+    if (error.name === 'AbortError') {
+      throw error
+    }
+    if (error instanceof TypeError) {
+      throw new Error(
+        `Unable to reach the backend API at ${url}. Ensure the Express server is running.`,
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(timeoutId)
+    if (signal) {
+      signal.removeEventListener('abort', handleExternalAbort)
+    }
+  }
+}
+
+/**
+ * Checks the health of the existing Express backend (GET /api/health).
+ */
+export function getBackendHealth(options = {}) {
+  return apiRequest('/health', options)
+}

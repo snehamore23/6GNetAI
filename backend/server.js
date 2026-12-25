@@ -23,8 +23,12 @@ app.use('/api/health', healthRoutes)
 app.use(notFound)
 app.use(errorHandler)
 
-// Start the server
-const server = app.listen(config.port, () => {
+// Start the server (Express 5 passes listen errors to the callback)
+const server = app.listen(config.port, (err) => {
+  if (err) {
+    console.error(`Failed to start server on port ${config.port}: ${err.message}`)
+    process.exit(1)
+  }
   console.log(`6GNetAI backend running in ${config.nodeEnv} mode on http://localhost:${config.port}`)
 })
 
