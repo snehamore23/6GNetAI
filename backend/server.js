@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import config from './config/env.js'
 import healthRoutes from './routes/healthRoutes.js'
+import networkMetricsRoutes from './routes/networkMetricsRoutes.js'
 import { requestLogger } from './middleware/requestLogger.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
@@ -18,6 +19,7 @@ app.use(requestLogger)
 
 // API routes
 app.use('/api/health', healthRoutes)
+app.use('/api/network', networkMetricsRoutes)
 
 // Fallback and error-handling middleware (must come after routes)
 app.use(notFound)
