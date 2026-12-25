@@ -85,3 +85,31 @@ export async function apiRequest(endpoint, options = {}) {
 export function getBackendHealth(options = {}) {
   return apiRequest('/health', options)
 }
+
+/**
+ * Fetches a full simulated network metrics snapshot (GET /api/network/metrics).
+ */
+export function getNetworkMetrics(options = {}) {
+  return apiRequest('/network/metrics', options)
+}
+
+/**
+ * Fetches simulated bandwidth metrics (GET /api/network/bandwidth).
+ */
+export function getBandwidthMetrics(options = {}) {
+  return apiRequest('/network/bandwidth', options)
+}
+
+/**
+ * Fetches simulated latency and packet loss metrics (GET /api/network/latency).
+ */
+export function getLatencyMetrics(options = {}) {
+  return apiRequest('/network/latency', options)
+}
+
+/**
+ * Fetches simulated connected network devices and summary counts (GET /api/network/devices).
+ */
+export function getConnectedDevices(options = {}) {
+  return apiRequest('/network/devices', options)
+}

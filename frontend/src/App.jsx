@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   AlertCircle,
   ArrowDownCircle,
@@ -20,32 +20,25 @@ import NetworkHealthPanel from './components/NetworkHealthPanel'
 import Sidebar from './components/Sidebar'
 import StatCard from './components/StatCard'
 import Topbar from './components/Topbar'
-import {
-  createInitialMetrics,
-  createNextMetricPoint,
-  INITIAL_ALERTS,
-  INITIAL_DEVICES,
-} from './data/simulatedData'
-import { getBackendHealth } from './services/api'
-
-const HEALTH_POLL_INTERVAL_MS = 15000
+import { INITIAL_ALERTS } from './data/simulatedData'
+import { useNetworkData } from './hooks/useNetworkData'
 
 const PAGE_META = {
   overview: {
     title: 'Network Overview',
-    subtitle: 'Simulated monitoring dashboard for 6GNetAI',
+    subtitle: 'Simulated monitoring dashboard powered by the 6GNetAI backend API',
   },
   performance: {
     title: 'Performance Analytics',
-    subtitle: 'Simulated throughput, bandwidth, and latency trends',
+    subtitle: 'Simulated throughput, bandwidth, latency, and packet loss trends',
   },
   devices: {
     title: 'Connected Devices',
-    subtitle: 'Simulated network nodes, traffic usage, and link quality',
+    subtitle: 'Simulated network devices and link speeds from the backend API',
   },
   predictions: {
     title: 'AI Congestion Prediction',
-    subtitle: 'Simulated forecast preview before Phase 6 ML integration',
+    subtitle: 'Simulated forecast preview before ML integration',
   },
   alerts: {
     title: 'Anomalies & Alerts',
@@ -53,83 +46,32 @@ const PAGE_META = {
   },
   health: {
     title: 'Network Health',
-    subtitle: 'Composite health score and subsystem breakdown',
+    subtitle: 'Backend network status and subsystem breakdown',
   },
+}
+
+const STATUS_SCORE_MAP = {
+  Optimal: 96,
+  Normal: 86,
+  Warning: 68,
+  Critical: 42,
 }
 
 function App() {
   const [activeTab, setActiveTab] = useState('overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isSimulating, setIsSimulating] = useState(true)
-  const [metrics, setMetrics] = useState(() => createInitialMetrics(18))
-  const [devices] = useState(INITIAL_DEVICES)
   const [alerts, setAlerts] = useState(INITIAL_ALERTS)
-  const [backendStatus, setBackendStatus] = useState({
-    status: 'checking',
-    data: null,
-    error: null,
-    lastChecked: null,
-  })
-  const healthAbortRef = useRef(null)
 
-  const checkBackendHealth = useCallback(async ({ silent = false } = {}) => {
-    healthAbortRef.current?.abort()
-    const controller = new AbortController()
-    healthAbortRef.current = controller
-
-    if (!silent) {
-      setBackendStatus((prev) => ({ ...prev, status: 'checking', error: null }))
-    }
-
-    try {
-      const data = await getBackendHealth({ signal: controller.signal })
-      if (data?.status !== 'ok') {
-        throw new Error('Backend returned an unexpected health response.')
-      }
-      setBackendStatus({
-        status: 'connected',
-        data,
-        error: null,
-        lastChecked: new Date().toLocaleTimeString(),
-      })
-    } catch (error) {
-      if (error.name === 'AbortError') return
-      setBackendStatus({
-        status: 'disconnected',
-        data: null,
-        error: error.message || 'Unable to connect to backend API.',
-        lastChecked: new Date().toLocaleTimeString(),
-      })
-    }
-  }, [])
-
-  // Check backend health on mount and poll periodically so status stays accurate
-  useEffect(() => {
-    checkBackendHealth()
-    const pollId = setInterval(() => {
-      checkBackendHealth({ silent: true })
-    }, HEALTH_POLL_INTERVAL_MS)
-
-    return () => {
-      clearInterval(pollId)
-      healthAbortRef.current?.abort()
-    }
-  }, [checkBackendHealth])
-
-  // Periodically append a new simulated telemetry point while live simulation is active
-  useEffect(() => {
-    if (!isSimulating) return undefined
-
-    const intervalId = setInterval(() => {
-      setMetrics((prev) => [...prev.slice(1), createNextMetricPoint(prev[prev.length - 1])])
-    }, 3000)
-
-    return () => clearInterval(intervalId)
-  }, [isSimulating])
-
-  const handleManualTick = () => {
-    setMetrics((prev) => [...prev.slice(1), createNextMetricPoint(prev[prev.length - 1])])
-  }
+  const {
+    backendStatus,
+    metrics,
+    metricsLoading,
+    metricsError,
+    deviceState,
+    refreshNow,
+    retryAll,
+  } = useNetworkData({ isPolling: isSimulating })
 
   const handleAcknowledgeAlert = (id) => {
     setAlerts((prev) =>
@@ -143,13 +85,8 @@ function App() {
     setAlerts((prev) => prev.map((alert) => ({ ...alert, acknowledged: true })))
   }
 
-  const latest = metrics[metrics.length - 1]
-  const previous = metrics[metrics.length - 2] ?? latest
-
-  const onlineDevices = useMemo(
-    () => devices.filter((d) => d.status !== 'Offline').length,
-    [devices],
-  )
+  const latest = metrics[metrics.length - 1] ?? null
+  const previous = metrics.length > 1 ? metrics[metrics.length - 2] : latest
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -157,78 +94,111 @@ function App() {
   )
 
   const healthScore = useMemo(() => {
-    const latencyPenalty = Math.max(0, (latest.latency - 12) * 0.7)
-    const loadPenalty = Math.max(0, (latest.bandwidth - 78) * 0.45)
-    return Math.max(68, Math.min(99, Math.round(96 - latencyPenalty - loadPenalty)))
-  }, [latest.bandwidth, latest.latency])
+    if (!latest) return 0
+    const base = STATUS_SCORE_MAP[latest.networkStatus] ?? 80
+    const latencyPenalty = Math.max(0, (latest.latency - 12) * 0.25)
+    const lossPenalty = latest.packetLoss * 2.5
+    return Math.max(20, Math.min(99, Math.round(base - latencyPenalty - lossPenalty)))
+  }, [latest])
 
   const calcDelta = (curr, prev, suffix = '') => {
+    if (curr == null || prev == null || metrics.length < 2) return undefined
     const diff = curr - prev
     const sign = diff >= 0 ? '+' : ''
     return `${sign}${diff.toFixed(1)}${suffix}`
   }
 
   const meta = PAGE_META[activeTab] ?? PAGE_META.overview
+  const isInitialLoading = metricsLoading && !latest
 
   const kpiCards = (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
       <StatCard
         label="Download Speed"
-        value={latest.download.toFixed(1)}
-        unit="Mbps"
-        trend={calcDelta(latest.download, previous.download)}
-        trendPositive={latest.download >= previous.download}
-        subtitle="Simulated peak 990 Mbps"
+        value={latest ? latest.download.toFixed(1) : '—'}
+        unit={latest ? 'Mbps' : undefined}
+        trend={calcDelta(latest?.download, previous?.download)}
+        trendPositive={latest && previous ? latest.download >= previous.download : true}
+        subtitle={
+          isInitialLoading ? 'Fetching backend API...' : 'Simulated backend downlink'
+        }
         icon={ArrowDownCircle}
         accent="blue"
       />
       <StatCard
         label="Upload Speed"
-        value={latest.upload.toFixed(1)}
-        unit="Mbps"
-        trend={calcDelta(latest.upload, previous.upload)}
-        trendPositive={latest.upload >= previous.upload}
-        subtitle="Simulated uplink flow"
+        value={latest ? latest.upload.toFixed(1) : '—'}
+        unit={latest ? 'Mbps' : undefined}
+        trend={calcDelta(latest?.upload, previous?.upload)}
+        trendPositive={latest && previous ? latest.upload >= previous.upload : true}
+        subtitle={
+          isInitialLoading ? 'Fetching backend API...' : 'Simulated backend uplink'
+        }
         icon={ArrowUpCircle}
         accent="purple"
       />
       <StatCard
         label="Network Latency"
-        value={latest.latency.toFixed(1)}
-        unit="ms"
-        trend={calcDelta(latest.latency, previous.latency, 'ms')}
-        trendPositive={latest.latency <= previous.latency}
-        subtitle={`Jitter ${latest.jitter.toFixed(1)} ms`}
+        value={latest ? latest.latency.toFixed(1) : '—'}
+        unit={latest ? 'ms' : undefined}
+        trend={calcDelta(latest?.latency, previous?.latency, 'ms')}
+        trendPositive={latest && previous ? latest.latency <= previous.latency : true}
+        subtitle={
+          latest
+            ? `Packet loss ${latest.packetLoss.toFixed(2)}%`
+            : 'Fetching latency...'
+        }
         icon={Timer}
         accent="cyan"
       />
       <StatCard
         label="Bandwidth Usage"
-        value={latest.bandwidth.toFixed(1)}
-        unit="%"
-        trend={calcDelta(latest.bandwidth, previous.bandwidth, '%')}
-        trendPositive={latest.bandwidth <= 80}
-        subtitle="Of simulated 1 Gbps cap"
+        value={latest ? latest.bandwidth.toFixed(1) : '—'}
+        unit={latest ? '%' : undefined}
+        trend={calcDelta(latest?.bandwidth, previous?.bandwidth, '%')}
+        trendPositive={latest ? latest.bandwidth < 80 : true}
+        subtitle={
+          isInitialLoading ? 'Fetching bandwidth...' : 'Simulated capacity usage'
+        }
         icon={Gauge}
         accent="indigo"
       />
       <StatCard
         label="Connected Devices"
-        value={`${onlineDevices}/${devices.length}`}
-        unit="online"
-        trend={devices.length - onlineDevices > 0 ? '1 offline' : 'All up'}
-        trendPositive={devices.length - onlineDevices <= 1}
-        subtitle="Active simulated nodes"
+        value={
+          deviceState.loading && deviceState.devices.length === 0
+            ? '—'
+            : `${deviceState.onlineDevices}/${deviceState.totalDevices}`
+        }
+        unit={
+          deviceState.loading && deviceState.devices.length === 0
+            ? undefined
+            : 'online'
+        }
+        trend={
+          deviceState.loading && deviceState.devices.length === 0
+            ? undefined
+            : `${deviceState.offlineDevices} offline`
+        }
+        trendPositive={deviceState.offlineDevices <= 2}
+        subtitle="Simulated device registry"
         icon={Cpu}
         accent="amber"
       />
       <StatCard
         label="Network Health"
-        value={healthScore}
-        unit="%"
-        trend={healthScore >= 90 ? 'Optimal' : 'Healthy'}
-        trendPositive={healthScore >= 85}
-        subtitle="Composite telemetry score"
+        value={latest ? healthScore : '—'}
+        unit={latest ? '%' : undefined}
+        trend={latest ? latest.networkStatus : undefined}
+        trendPositive={
+          latest
+            ? latest.networkStatus === 'Optimal' ||
+              latest.networkStatus === 'Normal'
+            : true
+        }
+        subtitle={
+          latest ? 'From simulated API status' : 'Waiting for backend...'
+        }
         icon={HeartPulse}
         accent="emerald"
       />
@@ -251,13 +221,13 @@ function App() {
           subtitle={meta.subtitle}
           isSimulating={isSimulating}
           onToggleSimulation={() => setIsSimulating((prev) => !prev)}
-          onManualTick={handleManualTick}
+          onManualTick={refreshNow}
           unreadAlerts={unreadAlerts}
           onOpenAlerts={() => setActiveTab('alerts')}
           onOpenMenu={() => setMobileMenuOpen(true)}
-          lastUpdated={latest.time}
+          lastUpdated={latest?.time ?? (metricsLoading ? 'Loading...' : 'Unavailable')}
           backendStatus={backendStatus}
-          onRetryBackend={() => checkBackendHealth()}
+          onRetryBackend={retryAll}
         />
 
         <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-6 p-4 sm:p-6">
@@ -273,7 +243,7 @@ function App() {
               </div>
               <button
                 type="button"
-                onClick={() => checkBackendHealth()}
+                onClick={retryAll}
                 className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1 font-medium text-rose-100 transition-colors hover:bg-rose-500/30"
               >
                 Retry
@@ -283,7 +253,7 @@ function App() {
 
           {/* Mobile simulation notice */}
           <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 md:hidden">
-            <span>Simulated data only — not live 6G connectivity</span>
+            <span>Simulated backend data — not live 6G connectivity</span>
             <span className="h-2 w-2 rounded-full bg-amber-400" />
           </div>
 
@@ -293,19 +263,34 @@ function App() {
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
                 <div className="xl:col-span-2">
-                  <ThroughputChart data={metrics} />
+                  <ThroughputChart
+                    data={metrics}
+                    loading={metricsLoading}
+                    error={metricsError}
+                  />
                 </div>
-                <NetworkHealthPanel healthScore={healthScore} />
+                <NetworkHealthPanel
+                  healthScore={healthScore}
+                  networkStatus={latest?.networkStatus}
+                />
               </section>
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <LatencyChart data={metrics} />
-                <BandwidthChart data={metrics} />
+                <LatencyChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
+                <BandwidthChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
               </section>
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
                 <div className="xl:col-span-2">
-                  <CongestionPanel currentBandwidth={latest.bandwidth} />
+                  <CongestionPanel currentBandwidth={latest?.bandwidth ?? 0} />
                 </div>
                 <div className="xl:col-span-3">
                   <AnomalyAlertsPanel
@@ -317,7 +302,14 @@ function App() {
               </section>
 
               <section>
-                <ConnectedDevicesPanel devices={devices} />
+                <ConnectedDevicesPanel
+                  devices={deviceState.devices}
+                  totalDevices={deviceState.totalDevices}
+                  onlineDevices={deviceState.onlineDevices}
+                  offlineDevices={deviceState.offlineDevices}
+                  loading={deviceState.loading}
+                  error={deviceState.error}
+                />
               </section>
             </>
           )}
@@ -325,22 +317,46 @@ function App() {
           {activeTab === 'performance' && (
             <>
               {kpiCards}
-              <ThroughputChart data={metrics} />
+              <ThroughputChart
+                data={metrics}
+                loading={metricsLoading}
+                error={metricsError}
+              />
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <LatencyChart data={metrics} />
-                <BandwidthChart data={metrics} />
+                <LatencyChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
+                <BandwidthChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
               </div>
             </>
           )}
 
-          {activeTab === 'devices' && <ConnectedDevicesPanel devices={devices} />}
+          {activeTab === 'devices' && (
+            <ConnectedDevicesPanel
+              devices={deviceState.devices}
+              totalDevices={deviceState.totalDevices}
+              onlineDevices={deviceState.onlineDevices}
+              offlineDevices={deviceState.offlineDevices}
+              loading={deviceState.loading}
+              error={deviceState.error}
+            />
+          )}
 
           {activeTab === 'predictions' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
               <div className="xl:col-span-2">
-                <CongestionPanel currentBandwidth={latest.bandwidth} />
+                <CongestionPanel currentBandwidth={latest?.bandwidth ?? 0} />
               </div>
-              <NetworkHealthPanel healthScore={healthScore} />
+              <NetworkHealthPanel
+                healthScore={healthScore}
+                networkStatus={latest?.networkStatus}
+              />
             </div>
           )}
 
@@ -354,17 +370,28 @@ function App() {
 
           {activeTab === 'health' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-              <NetworkHealthPanel healthScore={healthScore} />
+              <NetworkHealthPanel
+                healthScore={healthScore}
+                networkStatus={latest?.networkStatus}
+              />
               <div className="space-y-6 xl:col-span-2">
-                <LatencyChart data={metrics} />
-                <BandwidthChart data={metrics} />
+                <LatencyChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
+                <BandwidthChart
+                  data={metrics}
+                  loading={metricsLoading}
+                  error={metricsError}
+                />
               </div>
             </div>
           )}
 
           <footer className="border-t border-navy-800/80 pt-4 pb-2 text-center text-xs text-slate-500">
-            6GNetAI Phase 3 UI Preview • All network metrics, devices, forecasts,
-            and alerts are simulated for development.
+            6GNetAI Phase 6 • Network metrics and devices are simulated by the
+            Express backend API for development (not real 6G measurements).
           </footer>
         </main>
       </div>

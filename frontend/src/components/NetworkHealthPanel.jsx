@@ -2,20 +2,29 @@ import { HeartPulse } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { HEALTH_SUBSYSTEMS } from '../data/simulatedData'
 
-function NetworkHealthPanel({ healthScore = 92 }) {
+const STATUS_COLORS = {
+  Optimal: 'text-emerald-400',
+  Normal: 'text-neon-blue',
+  Warning: 'text-amber-400',
+  Critical: 'text-rose-400',
+}
+
+function NetworkHealthPanel({ healthScore = 92, networkStatus }) {
   const gaugeData = [
     { name: 'Healthy', value: healthScore },
     { name: 'Remaining', value: Math.max(0, 100 - healthScore) },
   ]
 
   const statusLabel =
-    healthScore >= 90 ? 'Optimal' : healthScore >= 75 ? 'Healthy' : 'Degraded'
+    networkStatus ||
+    (healthScore >= 90 ? 'Optimal' : healthScore >= 75 ? 'Healthy' : 'Degraded')
   const statusColor =
-    healthScore >= 90
+    STATUS_COLORS[statusLabel] ??
+    (healthScore >= 90
       ? 'text-emerald-400'
       : healthScore >= 75
         ? 'text-neon-blue'
-        : 'text-amber-400'
+        : 'text-amber-400')
 
   return (
     <div className="card-surface rounded-2xl p-5">
