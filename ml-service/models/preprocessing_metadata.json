@@ -1,0 +1,66 @@
+{
+  "dataset_path": "data/network_dataset.csv",
+  "feature_names": [
+    "download_speed",
+    "upload_speed",
+    "latency",
+    "packet_loss",
+    "bandwidth_usage"
+  ],
+  "target_column": "network_status",
+  "class_mapping": {
+    "Critical": 0,
+    "Normal": 1,
+    "Optimal": 2,
+    "Warning": 3
+  },
+  "inverse_class_mapping": {
+    "0": "Critical",
+    "1": "Normal",
+    "2": "Optimal",
+    "3": "Warning"
+  },
+  "total_samples": 1200,
+  "train_samples": 960,
+  "test_samples": 240,
+  "test_size": 0.2,
+  "stratified": true,
+  "random_state": 42,
+  "class_distribution": {
+    "train": {
+      "Critical": 192,
+      "Normal": 288,
+      "Optimal": 240,
+      "Warning": 240
+    },
+    "test": {
+      "Critical": 48,
+      "Normal": 72,
+      "Optimal": 60,
+      "Warning": 60
+    }
+  },
+  "scaler": {
+    "type": "StandardScaler",
+    "fit_on": "training_set_only",
+    "feature_means": {
+      "download_speed": 640.597781,
+      "upload_speed": 279.95425,
+      "latency": 23.837729,
+      "packet_loss": 1.658073,
+      "bandwidth_usage": 70.990333
+    },
+    "feature_stds": {
+      "download_speed": 227.913135,
+      "upload_speed": 121.350018,
+      "latency": 16.168321,
+      "packet_loss": 2.015946,
+      "bandwidth_usage": 18.057763
+    }
+  },
+  "artifacts": {
+    "scaler": "scaler.joblib",
+    "label_encoder": "label_encoder.joblib",
+    "metadata": "preprocessing_metadata.json"
+  }
+}
