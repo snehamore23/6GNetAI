@@ -21,6 +21,7 @@ import Sidebar from './components/Sidebar'
 import StatCard from './components/StatCard'
 import Topbar from './components/Topbar'
 import { INITIAL_ALERTS } from './data/simulatedData'
+import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkData } from './hooks/useNetworkData'
 
 const PAGE_META = {
@@ -38,7 +39,7 @@ const PAGE_META = {
   },
   predictions: {
     title: 'AI Congestion Prediction',
-    subtitle: 'Simulated forecast preview before ML integration',
+    subtitle: 'ML network status predictions from simulated backend metrics',
   },
   alerts: {
     title: 'Anomalies & Alerts',
@@ -87,6 +88,8 @@ function App() {
 
   const latest = metrics[metrics.length - 1] ?? null
   const previous = metrics.length > 1 ? metrics[metrics.length - 2] : latest
+
+  const mlPrediction = useMLPrediction(latest)
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -290,7 +293,10 @@ function App() {
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
                 <div className="xl:col-span-2">
-                  <CongestionPanel currentBandwidth={latest?.bandwidth ?? 0} />
+                  <CongestionPanel
+                    currentBandwidth={latest?.bandwidth ?? null}
+                    predictionState={mlPrediction}
+                  />
                 </div>
                 <div className="xl:col-span-3">
                   <AnomalyAlertsPanel
@@ -351,7 +357,10 @@ function App() {
           {activeTab === 'predictions' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
               <div className="xl:col-span-2">
-                <CongestionPanel currentBandwidth={latest?.bandwidth ?? 0} />
+                <CongestionPanel
+                  currentBandwidth={latest?.bandwidth ?? null}
+                  predictionState={mlPrediction}
+                />
               </div>
               <NetworkHealthPanel
                 healthScore={healthScore}
@@ -390,8 +399,9 @@ function App() {
           )}
 
           <footer className="border-t border-navy-800/80 pt-4 pb-2 text-center text-xs text-slate-500">
-            6GNetAI Phase 6 • Network metrics and devices are simulated by the
-            Express backend API for development (not real 6G measurements).
+            6GNetAI Phase 7 • Network metrics and devices are simulated by the
+            Express backend (not real 6G measurements); status predictions come
+            from the Python FastAPI Logistic Regression model.
           </footer>
         </main>
       </div>

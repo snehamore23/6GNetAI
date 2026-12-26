@@ -113,3 +113,28 @@ export function getLatencyMetrics(options = {}) {
 export function getConnectedDevices(options = {}) {
   return apiRequest('/network/devices', options)
 }
+
+/**
+ * Sends five network metrics to Express -> FastAPI ML service (POST /api/ml/predict)
+ * and returns the model's predicted network status, confidence, and class probabilities.
+ */
+export function getMLPrediction(metrics, options = {}) {
+  const { headers, ...restOptions } = options
+  const payload = {
+    download_speed: metrics.download_speed,
+    upload_speed: metrics.upload_speed,
+    latency: metrics.latency,
+    packet_loss: metrics.packet_loss,
+    bandwidth_usage: metrics.bandwidth_usage,
+  }
+
+  return apiRequest('/ml/predict', {
+    ...restOptions,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify(payload),
+  })
+}
