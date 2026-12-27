@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 const ACCENT_STYLES = {
@@ -99,4 +100,4 @@ function StatCard({
   )
 }
 
-export default StatCard
+export default memo(StatCard)

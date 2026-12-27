@@ -60,6 +60,8 @@ export function useNetworkData({ isPolling }) {
   const metricsAbortRef = useRef(null)
   const devicesAbortRef = useRef(null)
   const tickCountRef = useRef(0)
+  const hasMetricsRef = useRef(false)
+  const hasDevicesRef = useRef(false)
 
   const fetchHealth = useCallback(async ({ silent = false } = {}) => {
     healthAbortRef.current?.abort()
@@ -109,6 +111,7 @@ export function useNetworkData({ isPolling }) {
       }
 
       const point = toChartPoint(response.data)
+      hasMetricsRef.current = true
       setMetrics((prev) => [...prev, point].slice(-MAX_HISTORY_POINTS))
       setMetricsError(null)
       setMetricsLoading(false)
@@ -159,6 +162,7 @@ export function useNetworkData({ isPolling }) {
         devices = [],
       } = response.data
 
+      hasDevicesRef.current = devices.length > 0
       setDeviceState({
         totalDevices,
         onlineDevices,
@@ -207,15 +211,15 @@ export function useNetworkData({ isPolling }) {
   }, [isPolling, fetchMetrics, fetchDevices])
 
   const refreshNow = useCallback(() => {
-    fetchMetrics({ silent: metrics.length > 0 })
-    fetchDevices({ silent: deviceState.devices.length > 0 })
-  }, [fetchMetrics, fetchDevices, metrics.length, deviceState.devices.length])
+    fetchMetrics({ silent: hasMetricsRef.current })
+    fetchDevices({ silent: hasDevicesRef.current })
+  }, [fetchMetrics, fetchDevices])
 
   const retryAll = useCallback(() => {
     fetchHealth()
-    fetchMetrics({ silent: metrics.length > 0 })
-    fetchDevices({ silent: deviceState.devices.length > 0 })
-  }, [fetchHealth, fetchMetrics, fetchDevices, metrics.length, deviceState.devices.length])
+    fetchMetrics({ silent: hasMetricsRef.current })
+    fetchDevices({ silent: hasDevicesRef.current })
+  }, [fetchHealth, fetchMetrics, fetchDevices])
 
   return {
     backendStatus,

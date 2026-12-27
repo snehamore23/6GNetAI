@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Bell, Menu, Pause, Play, RefreshCw } from 'lucide-react'
 import BackendStatusBadge from './BackendStatusBadge'
 
@@ -108,4 +109,4 @@ function Topbar({
   )
 }
 
-export default Topbar
+export default memo(Topbar)

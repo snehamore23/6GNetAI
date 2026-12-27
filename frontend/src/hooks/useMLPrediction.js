@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getMLPrediction } from '../services/api'
 
 function toPredictionInput(metric) {
@@ -77,7 +77,12 @@ export function useMLPrediction(latestMetric) {
         lastPredictedAt: new Date().toLocaleTimeString(),
       })
     } catch (error) {
-      if (error.name === 'AbortError') return
+      if (error.name === 'AbortError') {
+        if (abortRef.current === controller) {
+          lastSignatureRef.current = null
+        }
+        return
+      }
       setState((prev) => ({
         ...prev,
         loading: false,
@@ -104,8 +109,11 @@ export function useMLPrediction(latestMetric) {
     runPrediction(latestMetricRef.current, { force: true })
   }, [runPrediction])
 
-  return {
-    ...state,
-    retryPrediction,
-  }
+  return useMemo(
+    () => ({
+      ...state,
+      retryPrediction,
+    }),
+    [state, retryPrediction],
+  )
 }

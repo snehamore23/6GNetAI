@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import {
   AlertCircle,
   ArrowDownCircle,
@@ -8,21 +8,33 @@ import {
   HeartPulse,
   Timer,
 } from 'lucide-react'
-import AnomalyAlertsPanel from './components/AnomalyAlertsPanel'
-import CongestionPanel from './components/CongestionPanel'
-import ConnectedDevicesPanel from './components/ConnectedDevicesPanel'
 import {
   BandwidthChart,
   LatencyChart,
   ThroughputChart,
 } from './components/NetworkCharts'
-import NetworkHealthPanel from './components/NetworkHealthPanel'
 import Sidebar from './components/Sidebar'
 import StatCard from './components/StatCard'
 import Topbar from './components/Topbar'
 import { INITIAL_ALERTS } from './data/simulatedData'
 import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkData } from './hooks/useNetworkData'
+
+// Lazy-load secondary dashboard panels to split bundles and speed initial paint
+const AnomalyAlertsPanel = lazy(() => import('./components/AnomalyAlertsPanel'))
+const CongestionPanel = lazy(() => import('./components/CongestionPanel'))
+const ConnectedDevicesPanel = lazy(
+  () => import('./components/ConnectedDevicesPanel'),
+)
+const NetworkHealthPanel = lazy(() => import('./components/NetworkHealthPanel'))
+
+function PanelFallback({ label = 'Loading panel...' }) {
+  return (
+    <div className="card-surface flex min-h-48 items-center justify-center rounded-2xl p-5 text-xs text-slate-400">
+      {label}
+    </div>
+  )
+}
 
 const PAGE_META = {
   overview: {
@@ -74,17 +86,33 @@ function App() {
     retryAll,
   } = useNetworkData({ isPolling: isSimulating })
 
-  const handleAcknowledgeAlert = (id) => {
+  const handleAcknowledgeAlert = useCallback((id) => {
     setAlerts((prev) =>
       prev.map((alert) =>
         alert.id === id ? { ...alert, acknowledged: true } : alert,
       ),
     )
-  }
+  }, [])
 
-  const handleAcknowledgeAll = () => {
+  const handleAcknowledgeAll = useCallback(() => {
     setAlerts((prev) => prev.map((alert) => ({ ...alert, acknowledged: true })))
-  }
+  }, [])
+
+  const handleToggleSimulation = useCallback(() => {
+    setIsSimulating((prev) => !prev)
+  }, [])
+
+  const handleOpenAlerts = useCallback(() => {
+    setActiveTab('alerts')
+  }, [])
+
+  const handleOpenMenu = useCallback(() => {
+    setMobileMenuOpen(true)
+  }, [])
+
+  const handleCloseMenu = useCallback(() => {
+    setMobileMenuOpen(false)
+  }, [])
 
   const latest = metrics[metrics.length - 1] ?? null
   const previous = metrics.length > 1 ? metrics[metrics.length - 2] : latest
@@ -215,7 +243,7 @@ function App() {
         onSelectTab={setActiveTab}
         unreadAlerts={unreadAlerts}
         isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
+        onClose={handleCloseMenu}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -223,11 +251,11 @@ function App() {
           title={meta.title}
           subtitle={meta.subtitle}
           isSimulating={isSimulating}
-          onToggleSimulation={() => setIsSimulating((prev) => !prev)}
+          onToggleSimulation={handleToggleSimulation}
           onManualTick={refreshNow}
           unreadAlerts={unreadAlerts}
-          onOpenAlerts={() => setActiveTab('alerts')}
-          onOpenMenu={() => setMobileMenuOpen(true)}
+          onOpenAlerts={handleOpenAlerts}
+          onOpenMenu={handleOpenMenu}
           lastUpdated={latest?.time ?? (metricsLoading ? 'Loading...' : 'Unavailable')}
           backendStatus={backendStatus}
           onRetryBackend={retryAll}
@@ -272,10 +300,12 @@ function App() {
                     error={metricsError}
                   />
                 </div>
-                <NetworkHealthPanel
-                  healthScore={healthScore}
-                  networkStatus={latest?.networkStatus}
-                />
+                <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
+                  <NetworkHealthPanel
+                    healthScore={healthScore}
+                    networkStatus={latest?.networkStatus}
+                  />
+                </Suspense>
               </section>
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -293,29 +323,35 @@ function App() {
 
               <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
                 <div className="xl:col-span-2">
-                  <CongestionPanel
-                    currentBandwidth={latest?.bandwidth ?? null}
-                    predictionState={mlPrediction}
-                  />
+                  <Suspense fallback={<PanelFallback label="Loading AI prediction panel..." />}>
+                    <CongestionPanel
+                      currentBandwidth={latest?.bandwidth ?? null}
+                      predictionState={mlPrediction}
+                    />
+                  </Suspense>
                 </div>
                 <div className="xl:col-span-3">
-                  <AnomalyAlertsPanel
-                    alerts={alerts}
-                    onAcknowledge={handleAcknowledgeAlert}
-                    onAcknowledgeAll={handleAcknowledgeAll}
-                  />
+                  <Suspense fallback={<PanelFallback label="Loading alerts panel..." />}>
+                    <AnomalyAlertsPanel
+                      alerts={alerts}
+                      onAcknowledge={handleAcknowledgeAlert}
+                      onAcknowledgeAll={handleAcknowledgeAll}
+                    />
+                  </Suspense>
                 </div>
               </section>
 
               <section>
-                <ConnectedDevicesPanel
-                  devices={deviceState.devices}
-                  totalDevices={deviceState.totalDevices}
-                  onlineDevices={deviceState.onlineDevices}
-                  offlineDevices={deviceState.offlineDevices}
-                  loading={deviceState.loading}
-                  error={deviceState.error}
-                />
+                <Suspense fallback={<PanelFallback label="Loading devices panel..." />}>
+                  <ConnectedDevicesPanel
+                    devices={deviceState.devices}
+                    totalDevices={deviceState.totalDevices}
+                    onlineDevices={deviceState.onlineDevices}
+                    offlineDevices={deviceState.offlineDevices}
+                    loading={deviceState.loading}
+                    error={deviceState.error}
+                  />
+                </Suspense>
               </section>
             </>
           )}
@@ -344,45 +380,55 @@ function App() {
           )}
 
           {activeTab === 'devices' && (
-            <ConnectedDevicesPanel
-              devices={deviceState.devices}
-              totalDevices={deviceState.totalDevices}
-              onlineDevices={deviceState.onlineDevices}
-              offlineDevices={deviceState.offlineDevices}
-              loading={deviceState.loading}
-              error={deviceState.error}
-            />
+            <Suspense fallback={<PanelFallback label="Loading devices panel..." />}>
+              <ConnectedDevicesPanel
+                devices={deviceState.devices}
+                totalDevices={deviceState.totalDevices}
+                onlineDevices={deviceState.onlineDevices}
+                offlineDevices={deviceState.offlineDevices}
+                loading={deviceState.loading}
+                error={deviceState.error}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'predictions' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
               <div className="xl:col-span-2">
-                <CongestionPanel
-                  currentBandwidth={latest?.bandwidth ?? null}
-                  predictionState={mlPrediction}
-                />
+                <Suspense fallback={<PanelFallback label="Loading AI prediction panel..." />}>
+                  <CongestionPanel
+                    currentBandwidth={latest?.bandwidth ?? null}
+                    predictionState={mlPrediction}
+                  />
+                </Suspense>
               </div>
-              <NetworkHealthPanel
-                healthScore={healthScore}
-                networkStatus={latest?.networkStatus}
-              />
+              <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
+                <NetworkHealthPanel
+                  healthScore={healthScore}
+                  networkStatus={latest?.networkStatus}
+                />
+              </Suspense>
             </div>
           )}
 
           {activeTab === 'alerts' && (
-            <AnomalyAlertsPanel
-              alerts={alerts}
-              onAcknowledge={handleAcknowledgeAlert}
-              onAcknowledgeAll={handleAcknowledgeAll}
-            />
+            <Suspense fallback={<PanelFallback label="Loading alerts panel..." />}>
+              <AnomalyAlertsPanel
+                alerts={alerts}
+                onAcknowledge={handleAcknowledgeAlert}
+                onAcknowledgeAll={handleAcknowledgeAll}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'health' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-              <NetworkHealthPanel
-                healthScore={healthScore}
-                networkStatus={latest?.networkStatus}
-              />
+              <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
+                <NetworkHealthPanel
+                  healthScore={healthScore}
+                  networkStatus={latest?.networkStatus}
+                />
+              </Suspense>
               <div className="space-y-6 xl:col-span-2">
                 <LatencyChart
                   data={metrics}

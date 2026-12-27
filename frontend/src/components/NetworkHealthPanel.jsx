@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { HeartPulse } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { HEALTH_SUBSYSTEMS } from '../data/simulatedData'
@@ -10,10 +11,13 @@ const STATUS_COLORS = {
 }
 
 function NetworkHealthPanel({ healthScore = 92, networkStatus }) {
-  const gaugeData = [
-    { name: 'Healthy', value: healthScore },
-    { name: 'Remaining', value: Math.max(0, 100 - healthScore) },
-  ]
+  const gaugeData = useMemo(
+    () => [
+      { name: 'Healthy', value: healthScore },
+      { name: 'Remaining', value: Math.max(0, 100 - healthScore) },
+    ],
+    [healthScore],
+  )
 
   const statusLabel =
     networkStatus ||
@@ -108,4 +112,4 @@ function NetworkHealthPanel({ healthScore = 92, networkStatus }) {
   )
 }
 
-export default NetworkHealthPanel
+export default memo(NetworkHealthPanel)

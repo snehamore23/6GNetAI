@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { AlertCircle, BrainCircuit, RefreshCw, Sparkles } from 'lucide-react'
 import {
   Area,
@@ -12,6 +13,16 @@ import {
 import { CONGESTION_FORECAST } from '../data/simulatedData'
 
 const PROBABILITY_ORDER = ['Optimal', 'Normal', 'Warning', 'Critical']
+const FORECAST_MARGIN = { top: 10, right: 8, left: -18, bottom: 0 }
+const FORECAST_TICK = { fill: '#94a3b8', fontSize: 11 }
+const FORECAST_AXIS_LINE = { stroke: '#1f2d5c' }
+const FORECAST_DOMAIN = [40, 100]
+const THRESHOLD_LABEL = {
+  value: 'Threshold 80%',
+  position: 'insideTopRight',
+  fill: '#fda4af',
+  fontSize: 10,
+}
 
 const STATUS_STYLES = {
   Optimal: {
@@ -254,7 +265,7 @@ function CongestionPanel({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={CONGESTION_FORECAST}
-              margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
+              margin={FORECAST_MARGIN}
             >
               <defs>
                 <linearGradient id="actualLoadGrad" x1="0" y1="0" x2="0" y2="1">
@@ -269,13 +280,13 @@ function CongestionPanel({
               <CartesianGrid strokeDasharray="3 3" stroke="#1f2d5c" />
               <XAxis
                 dataKey="horizon"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={FORECAST_TICK}
                 tickLine={false}
-                axisLine={{ stroke: '#1f2d5c' }}
+                axisLine={FORECAST_AXIS_LINE}
               />
               <YAxis
-                domain={[40, 100]}
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                domain={FORECAST_DOMAIN}
+                tick={FORECAST_TICK}
                 tickLine={false}
                 axisLine={false}
               />
@@ -284,12 +295,7 @@ function CongestionPanel({
                 y={80}
                 stroke="#fb7185"
                 strokeDasharray="5 4"
-                label={{
-                  value: 'Threshold 80%',
-                  position: 'insideTopRight',
-                  fill: '#fda4af',
-                  fontSize: 10,
-                }}
+                label={THRESHOLD_LABEL}
               />
               <Area
                 type="monotone"
@@ -299,6 +305,7 @@ function CongestionPanel({
                 strokeWidth={2.2}
                 fill="url(#actualLoadGrad)"
                 connectNulls={false}
+                isAnimationActive={false}
               />
               <Area
                 type="monotone"
@@ -309,6 +316,7 @@ function CongestionPanel({
                 strokeDasharray="6 4"
                 fill="url(#predLoadGrad)"
                 connectNulls={false}
+                isAnimationActive={false}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -318,4 +326,4 @@ function CongestionPanel({
   )
 }
 
-export default CongestionPanel
+export default memo(CongestionPanel)

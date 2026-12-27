@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -123,4 +124,4 @@ function Sidebar({ activeTab, onSelectTab, unreadAlerts, isOpen, onClose }) {
   )
 }
 
-export default Sidebar
+export default memo(Sidebar)

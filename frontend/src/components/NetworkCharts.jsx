@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
   Area,
@@ -12,6 +13,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+
+// Stable Recharts prop objects avoid unnecessary SVG recalculations on re-render
+const CHART_MARGIN = { top: 8, right: 8, left: -16, bottom: 0 }
+const AXIS_TICK = { fill: '#94a3b8', fontSize: 11 }
+const AXIS_LINE = { stroke: '#1f2d5c' }
+const LATENCY_ACTIVE_DOT = { r: 4, fill: '#22d3ee' }
+const LOSS_ACTIVE_DOT = { r: 4, fill: '#818cf8' }
+const BAR_RADIUS = [6, 6, 0, 0]
+const BANDWIDTH_DOMAIN = [0, 100]
+const LATENCY_UNIT_MAP = { latency: ' ms', packetLoss: '%' }
 
 function ChartPlaceholder({ loading, error, heightClass = 'h-60' }) {
   return (
@@ -67,7 +78,7 @@ function ChartTooltip({ active, payload, label, unitSuffix = '', unitMap }) {
   )
 }
 
-export function ThroughputChart({ data, loading = false, error = null }) {
+function ThroughputChartComponent({ data, loading = false, error = null }) {
   return (
     <div className="card-surface rounded-2xl p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +109,7 @@ export function ThroughputChart({ data, loading = false, error = null }) {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={data}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              margin={CHART_MARGIN}
             >
               <defs>
                 <linearGradient id="downloadGrad" x1="0" y1="0" x2="0" y2="1">
@@ -113,13 +124,13 @@ export function ThroughputChart({ data, loading = false, error = null }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#1f2d5c" />
               <XAxis
                 dataKey="time"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={AXIS_TICK}
                 tickLine={false}
-                axisLine={{ stroke: '#1f2d5c' }}
+                axisLine={AXIS_LINE}
                 minTickGap={24}
               />
               <YAxis
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
               />
@@ -150,7 +161,7 @@ export function ThroughputChart({ data, loading = false, error = null }) {
   )
 }
 
-export function LatencyChart({ data, loading = false, error = null }) {
+function LatencyChartComponent({ data, loading = false, error = null }) {
   return (
     <div className="card-surface rounded-2xl p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -181,25 +192,25 @@ export function LatencyChart({ data, loading = false, error = null }) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={data}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              margin={CHART_MARGIN}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#1f2d5c" />
               <XAxis
                 dataKey="time"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={AXIS_TICK}
                 tickLine={false}
-                axisLine={{ stroke: '#1f2d5c' }}
+                axisLine={AXIS_LINE}
                 minTickGap={24}
               />
               <YAxis
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
               />
               <Tooltip
                 content={
                   <ChartTooltip
-                    unitMap={{ latency: ' ms', packetLoss: '%' }}
+                    unitMap={LATENCY_UNIT_MAP}
                   />
                 }
               />
@@ -210,7 +221,7 @@ export function LatencyChart({ data, loading = false, error = null }) {
                 stroke="#22d3ee"
                 strokeWidth={2.2}
                 dot={false}
-                activeDot={{ r: 4, fill: '#22d3ee' }}
+                activeDot={LATENCY_ACTIVE_DOT}
                 isAnimationActive={false}
               />
               <Line
@@ -221,7 +232,7 @@ export function LatencyChart({ data, loading = false, error = null }) {
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
-                activeDot={{ r: 4, fill: '#818cf8' }}
+                activeDot={LOSS_ACTIVE_DOT}
                 isAnimationActive={false}
               />
             </LineChart>
@@ -232,8 +243,8 @@ export function LatencyChart({ data, loading = false, error = null }) {
   )
 }
 
-export function BandwidthChart({ data, loading = false, error = null }) {
-  const recent = data.slice(-10)
+function BandwidthChartComponent({ data, loading = false, error = null }) {
+  const recent = useMemo(() => data.slice(-10), [data])
 
   return (
     <div className="card-surface rounded-2xl p-5">
@@ -256,7 +267,7 @@ export function BandwidthChart({ data, loading = false, error = null }) {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={recent}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              margin={CHART_MARGIN}
             >
               <defs>
                 <linearGradient id="bandwidthGrad" x1="0" y1="0" x2="0" y2="1">
@@ -267,13 +278,13 @@ export function BandwidthChart({ data, loading = false, error = null }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#1f2d5c" />
               <XAxis
                 dataKey="time"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={AXIS_TICK}
                 tickLine={false}
-                axisLine={{ stroke: '#1f2d5c' }}
+                axisLine={AXIS_LINE}
               />
               <YAxis
-                domain={[0, 100]}
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                domain={BANDWIDTH_DOMAIN}
+                tick={AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
               />
@@ -282,7 +293,7 @@ export function BandwidthChart({ data, loading = false, error = null }) {
                 dataKey="bandwidth"
                 name="Utilization"
                 fill="url(#bandwidthGrad)"
-                radius={[6, 6, 0, 0]}
+                radius={BAR_RADIUS}
                 isAnimationActive={false}
               />
             </BarChart>
@@ -292,3 +303,7 @@ export function BandwidthChart({ data, loading = false, error = null }) {
     </div>
   )
 }
+
+export const ThroughputChart = memo(ThroughputChartComponent)
+export const LatencyChart = memo(LatencyChartComponent)
+export const BandwidthChart = memo(BandwidthChartComponent)

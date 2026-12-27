@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -39,13 +39,20 @@ const ANOMALY_STATUS_STYLE = {
 function AnomalyAlertsPanel({ alerts, onAcknowledge, onAcknowledgeAll }) {
   const [filter, setFilter] = useState('all')
 
-  const filteredAlerts = alerts.filter((alert) => {
-    if (filter === 'unread') return !alert.acknowledged
-    if (filter === 'all') return true
-    return alert.severity === filter
-  })
+  const filteredAlerts = useMemo(
+    () =>
+      alerts.filter((alert) => {
+        if (filter === 'unread') return !alert.acknowledged
+        if (filter === 'all') return true
+        return alert.severity === filter
+      }),
+    [alerts, filter],
+  )
 
-  const unreadCount = alerts.filter((a) => !a.acknowledged).length
+  const unreadCount = useMemo(
+    () => alerts.filter((a) => !a.acknowledged).length,
+    [alerts],
+  )
 
   return (
     <div className="space-y-5">
@@ -207,4 +214,4 @@ function AnomalyAlertsPanel({ alerts, onAcknowledge, onAcknowledgeAll }) {
   )
 }
 
-export default AnomalyAlertsPanel
+export default memo(AnomalyAlertsPanel)

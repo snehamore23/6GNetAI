@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import {
   Cpu,
   Laptop,
@@ -33,17 +33,19 @@ function ConnectedDevicesPanel({
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
 
-  const filteredDevices = devices.filter((device) => {
+  const filteredDevices = useMemo(() => {
     const q = query.toLowerCase()
-    const matchesSearch =
-      device.deviceName.toLowerCase().includes(q) ||
-      device.ipAddress.includes(query) ||
-      device.deviceType.toLowerCase().includes(q) ||
-      device.connectionType.toLowerCase().includes(q)
-    const matchesStatus =
-      statusFilter === 'All' || device.status === statusFilter
-    return matchesSearch && matchesStatus
-  })
+    return devices.filter((device) => {
+      const matchesSearch =
+        device.deviceName.toLowerCase().includes(q) ||
+        device.ipAddress.includes(query) ||
+        device.deviceType.toLowerCase().includes(q) ||
+        device.connectionType.toLowerCase().includes(q)
+      const matchesStatus =
+        statusFilter === 'All' || device.status === statusFilter
+      return matchesSearch && matchesStatus
+    })
+  }, [devices, query, statusFilter])
 
   return (
     <div className="card-surface rounded-2xl p-5">
@@ -201,4 +203,4 @@ function ConnectedDevicesPanel({
   )
 }
 
-export default ConnectedDevicesPanel
+export default memo(ConnectedDevicesPanel)

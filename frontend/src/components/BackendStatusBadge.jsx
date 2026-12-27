@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { RefreshCw } from 'lucide-react'
 
 const STATUS_STYLES = {
@@ -49,4 +50,4 @@ function BackendStatusBadge({ backendStatus, onRetry }) {
   )
 }
 
-export default BackendStatusBadge
+export default memo(BackendStatusBadge)
