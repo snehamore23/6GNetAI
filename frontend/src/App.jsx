@@ -23,6 +23,7 @@ import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkAnalytics } from './hooks/useNetworkAnalytics'
 import { useNetworkData } from './hooks/useNetworkData'
 import { useNetworkHealth } from './hooks/useNetworkHealth'
+import { useNetworkInsights } from './hooks/useNetworkInsights'
 
 // Lazy-load secondary dashboard panels to split bundles and speed initial paint
 const AnomalyAlertsPanel = lazy(() => import('./components/AnomalyAlertsPanel'))
@@ -37,6 +38,9 @@ const NetworkAnalyticsPanel = lazy(
   () => import('./components/NetworkAnalyticsPanel'),
 )
 const NetworkHealthPanel = lazy(() => import('./components/NetworkHealthPanel'))
+const NetworkInsightsPanel = lazy(
+  () => import('./components/NetworkInsightsPanel'),
+)
 
 function PanelFallback({ label = 'Loading panel...' }) {
   return (
@@ -66,6 +70,10 @@ const PAGE_META = {
   predictions: {
     title: 'AI Congestion Prediction',
     subtitle: 'ML network status predictions from simulated backend metrics',
+  },
+  insights: {
+    title: 'AI Network Insights',
+    subtitle: 'Rule-based insights assistant analyzing metrics, health, and anomalies',
   },
   alerts: {
     title: 'Anomalies & Alerts',
@@ -131,6 +139,9 @@ function App() {
     enabled: activeTab === 'analytics',
   })
   const networkHealth = useNetworkHealth(latest)
+  const networkInsights = useNetworkInsights(latest, {
+    enabled: activeTab === 'insights',
+  })
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -419,6 +430,12 @@ function App() {
                 <NetworkHealthPanel healthState={networkHealth} />
               </Suspense>
             </div>
+          )}
+
+          {activeTab === 'insights' && (
+            <Suspense fallback={<PanelFallback label="Loading AI insights..." />}>
+              <NetworkInsightsPanel insightsState={networkInsights} />
+            </Suspense>
           )}
 
           {activeTab === 'alerts' && (

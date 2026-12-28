@@ -210,3 +210,11 @@ export function getNetworkAnalytics(params = {}, options = {}) {
 export function getNetworkHealth(options = {}) {
   return apiRequest('/network/health', options)
 }
+
+/**
+ * Fetches rule-based network insights synthesizing metrics, health score,
+ * confirmed anomaly status, and historical analytics (GET /api/network/insights).
+ */
+export function getNetworkInsights(options = {}) {
+  return apiRequest('/network/insights', options)
+}

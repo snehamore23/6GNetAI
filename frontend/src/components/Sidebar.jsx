@@ -8,6 +8,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Radio,
+  Sparkles,
   X,
 } from 'lucide-react'
 
@@ -17,6 +18,7 @@ export const NAV_ITEMS = [
   { id: 'analytics', label: 'Network Analytics', icon: BarChart3 },
   { id: 'devices', label: 'Devices', icon: Cpu },
   { id: 'predictions', label: 'AI Predictions', icon: BrainCircuit },
+  { id: 'insights', label: 'AI Insights', icon: Sparkles },
   { id: 'alerts', label: 'Anomalies & Alerts', icon: AlertTriangle },
   { id: 'health', label: 'Network Health', icon: HeartPulse },
 ]

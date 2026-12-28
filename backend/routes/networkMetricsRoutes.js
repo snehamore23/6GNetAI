@@ -4,6 +4,7 @@ import {
   getNetworkHistory,
 } from '../controllers/networkAnalyticsController.js'
 import { getNetworkHealth } from '../controllers/networkHealthController.js'
+import { getNetworkInsights } from '../controllers/networkInsightsController.js'
 import {
   getBandwidthMetrics,
   getConnectedDevices,
@@ -33,5 +34,8 @@ router.get('/analytics', getNetworkAnalytics)
 
 // GET /api/network/health
 router.get('/health', getNetworkHealth)
+
+// GET /api/network/insights
+router.get('/insights', getNetworkInsights)
 
 export default router
