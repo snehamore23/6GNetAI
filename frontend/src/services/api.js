@@ -163,3 +163,28 @@ export function getAnomalyDetection(metrics, options = {}) {
     body: JSON.stringify(payload),
   })
 }
+
+function buildQueryString(params = {}) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  }
+  const qs = search.toString()
+  return qs ? `?${qs}` : ''
+}
+
+/**
+ * Fetches paginated, filterable anomaly detection history (GET /api/ml/anomaly-history).
+ */
+export function getAnomalyHistory(params = {}, options = {}) {
+  return apiRequest(`/ml/anomaly-history${buildQueryString(params)}`, options)
+}
+
+/**
+ * Fetches summary statistics for stored anomaly detections (GET /api/ml/anomaly-stats).
+ */
+export function getAnomalyStats(params = {}, options = {}) {
+  return apiRequest(`/ml/anomaly-stats${buildQueryString(params)}`, options)
+}

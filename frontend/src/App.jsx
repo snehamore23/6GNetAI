@@ -18,11 +18,15 @@ import StatCard from './components/StatCard'
 import Topbar from './components/Topbar'
 import { INITIAL_ALERTS } from './data/simulatedData'
 import { useAnomalyDetection } from './hooks/useAnomalyDetection'
+import { useAnomalyHistory } from './hooks/useAnomalyHistory'
 import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkData } from './hooks/useNetworkData'
 
 // Lazy-load secondary dashboard panels to split bundles and speed initial paint
 const AnomalyAlertsPanel = lazy(() => import('./components/AnomalyAlertsPanel'))
+const AnomalyHistoryPanel = lazy(
+  () => import('./components/AnomalyHistoryPanel'),
+)
 const CongestionPanel = lazy(() => import('./components/CongestionPanel'))
 const ConnectedDevicesPanel = lazy(
   () => import('./components/ConnectedDevicesPanel'),
@@ -120,6 +124,7 @@ function App() {
 
   const mlPrediction = useMLPrediction(latest)
   const anomalyDetection = useAnomalyDetection(latest)
+  const anomalyHistory = useAnomalyHistory(anomalyDetection.result)
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -415,14 +420,19 @@ function App() {
           )}
 
           {activeTab === 'alerts' && (
-            <Suspense fallback={<PanelFallback label="Loading alerts panel..." />}>
-              <AnomalyAlertsPanel
-                alerts={alerts}
-                onAcknowledge={handleAcknowledgeAlert}
-                onAcknowledgeAll={handleAcknowledgeAll}
-                anomalyState={anomalyDetection}
-              />
-            </Suspense>
+            <div className="space-y-6">
+              <Suspense fallback={<PanelFallback label="Loading alerts panel..." />}>
+                <AnomalyAlertsPanel
+                  alerts={alerts}
+                  onAcknowledge={handleAcknowledgeAlert}
+                  onAcknowledgeAll={handleAcknowledgeAll}
+                  anomalyState={anomalyDetection}
+                />
+              </Suspense>
+              <Suspense fallback={<PanelFallback label="Loading anomaly history..." />}>
+                <AnomalyHistoryPanel historyState={anomalyHistory} />
+              </Suspense>
+            </div>
           )}
 
           {activeTab === 'health' && (

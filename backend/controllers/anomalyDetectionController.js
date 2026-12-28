@@ -1,4 +1,5 @@
 import config from '../config/env.js'
+import { anomalyHistoryRepository } from '../repositories/anomalyHistoryRepository.js'
 
 /**
  * Checks whether an error returned by fetch represents a network/connection failure.
@@ -106,13 +107,36 @@ export async function detectNetworkAnomaly(req, res, next) {
       })
     }
 
+    const resolvedInput = data.input ?? req.body
+    const resolvedTimestamp = data.timestamp || new Date().toISOString()
+
+    // Persist ONLY verified real Isolation Forest responses (never fail detection if storage errors)
+    let historyStored = false
+    try {
+      const saveResult = await anomalyHistoryRepository.saveDetection({
+        anomaly_detected: data.anomaly_detected,
+        anomaly_score: data.anomaly_score,
+        classification: data.classification,
+        download_speed: resolvedInput.download_speed,
+        upload_speed: resolvedInput.upload_speed,
+        latency: resolvedInput.latency,
+        packet_loss: resolvedInput.packet_loss,
+        bandwidth_usage: resolvedInput.bandwidth_usage,
+        timestamp: resolvedTimestamp,
+      })
+      historyStored = saveResult.saved
+    } catch (storageError) {
+      console.error('[HISTORY_SAVE_ERROR]', storageError?.message || storageError)
+    }
+
     return res.status(200).json({
       success: true,
       anomaly_detected: data.anomaly_detected,
       anomaly_score: data.anomaly_score,
       classification: data.classification,
-      input: data.input ?? req.body,
-      timestamp: data.timestamp || new Date().toISOString(),
+      input: resolvedInput,
+      timestamp: resolvedTimestamp,
+      history_stored: historyStored,
     })
   } catch (error) {
     if (timedOut || error?.name === 'AbortError') {
