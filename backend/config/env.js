@@ -27,6 +27,10 @@ const config = {
   apiRateLimitMax: parsePositiveInt(process.env.API_RATE_LIMIT_MAX, 120),
   mlRateLimitWindowMs: parsePositiveInt(process.env.ML_RATE_LIMIT_WINDOW_MS, 60_000),
   mlRateLimitMax: parsePositiveInt(process.env.ML_RATE_LIMIT_MAX, 30),
+  networkHistoryMaxRecords: parsePositiveInt(
+    process.env.NETWORK_HISTORY_MAX_RECORDS,
+    1000
+  ),
 }
 
 export default config

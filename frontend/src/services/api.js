@@ -188,3 +188,17 @@ export function getAnomalyHistory(params = {}, options = {}) {
 export function getAnomalyStats(params = {}, options = {}) {
   return apiRequest(`/ml/anomaly-stats${buildQueryString(params)}`, options)
 }
+
+/**
+ * Fetches paginated historical network metrics (GET /api/network/history).
+ */
+export function getNetworkHistory(params = {}, options = {}) {
+  return apiRequest(`/network/history${buildQueryString(params)}`, options)
+}
+
+/**
+ * Fetches average performance metrics and status distribution (GET /api/network/analytics).
+ */
+export function getNetworkAnalytics(params = {}, options = {}) {
+  return apiRequest(`/network/analytics${buildQueryString(params)}`, options)
+}

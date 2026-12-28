@@ -1,5 +1,9 @@
 import { Router } from 'express'
 import {
+  getNetworkAnalytics,
+  getNetworkHistory,
+} from '../controllers/networkAnalyticsController.js'
+import {
   getBandwidthMetrics,
   getConnectedDevices,
   getLatencyMetrics,
@@ -19,5 +23,11 @@ router.get('/latency', getLatencyMetrics)
 
 // GET /api/network/devices
 router.get('/devices', getConnectedDevices)
+
+// GET /api/network/history
+router.get('/history', getNetworkHistory)
+
+// GET /api/network/analytics
+router.get('/analytics', getNetworkAnalytics)
 
 export default router

@@ -2,6 +2,7 @@ import { memo } from 'react'
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   BrainCircuit,
   Cpu,
   HeartPulse,
@@ -13,6 +14,7 @@ import {
 export const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'performance', label: 'Performance', icon: Activity },
+  { id: 'analytics', label: 'Network Analytics', icon: BarChart3 },
   { id: 'devices', label: 'Devices', icon: Cpu },
   { id: 'predictions', label: 'AI Predictions', icon: BrainCircuit },
   { id: 'alerts', label: 'Anomalies & Alerts', icon: AlertTriangle },

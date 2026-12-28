@@ -20,6 +20,7 @@ import { INITIAL_ALERTS } from './data/simulatedData'
 import { useAnomalyDetection } from './hooks/useAnomalyDetection'
 import { useAnomalyHistory } from './hooks/useAnomalyHistory'
 import { useMLPrediction } from './hooks/useMLPrediction'
+import { useNetworkAnalytics } from './hooks/useNetworkAnalytics'
 import { useNetworkData } from './hooks/useNetworkData'
 
 // Lazy-load secondary dashboard panels to split bundles and speed initial paint
@@ -30,6 +31,9 @@ const AnomalyHistoryPanel = lazy(
 const CongestionPanel = lazy(() => import('./components/CongestionPanel'))
 const ConnectedDevicesPanel = lazy(
   () => import('./components/ConnectedDevicesPanel'),
+)
+const NetworkAnalyticsPanel = lazy(
+  () => import('./components/NetworkAnalyticsPanel'),
 )
 const NetworkHealthPanel = lazy(() => import('./components/NetworkHealthPanel'))
 
@@ -49,6 +53,10 @@ const PAGE_META = {
   performance: {
     title: 'Performance Analytics',
     subtitle: 'Simulated throughput, bandwidth, latency, and packet loss trends',
+  },
+  analytics: {
+    title: 'Network Analytics',
+    subtitle: 'Historical trends, averages, and status distribution (in-memory)',
   },
   devices: {
     title: 'Connected Devices',
@@ -125,6 +133,9 @@ function App() {
   const mlPrediction = useMLPrediction(latest)
   const anomalyDetection = useAnomalyDetection(latest)
   const anomalyHistory = useAnomalyHistory(anomalyDetection.result)
+  const networkAnalytics = useNetworkAnalytics(latest, {
+    enabled: activeTab === 'analytics',
+  })
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -385,6 +396,12 @@ function App() {
                 />
               </div>
             </>
+          )}
+
+          {activeTab === 'analytics' && (
+            <Suspense fallback={<PanelFallback label="Loading network analytics..." />}>
+              <NetworkAnalyticsPanel analyticsState={networkAnalytics} />
+            </Suspense>
           )}
 
           {activeTab === 'devices' && (
