@@ -22,6 +22,7 @@ import { useAnomalyHistory } from './hooks/useAnomalyHistory'
 import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkAnalytics } from './hooks/useNetworkAnalytics'
 import { useNetworkData } from './hooks/useNetworkData'
+import { useNetworkHealth } from './hooks/useNetworkHealth'
 
 // Lazy-load secondary dashboard panels to split bundles and speed initial paint
 const AnomalyAlertsPanel = lazy(() => import('./components/AnomalyAlertsPanel'))
@@ -74,13 +75,6 @@ const PAGE_META = {
     title: 'Network Health',
     subtitle: 'Backend network status and subsystem breakdown',
   },
-}
-
-const STATUS_SCORE_MAP = {
-  Optimal: 96,
-  Normal: 86,
-  Warning: 68,
-  Critical: 42,
 }
 
 function App() {
@@ -136,19 +130,15 @@ function App() {
   const networkAnalytics = useNetworkAnalytics(latest, {
     enabled: activeTab === 'analytics',
   })
+  const networkHealth = useNetworkHealth(latest)
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
     [alerts],
   )
 
-  const healthScore = useMemo(() => {
-    if (!latest) return 0
-    const base = STATUS_SCORE_MAP[latest.networkStatus] ?? 80
-    const latencyPenalty = Math.max(0, (latest.latency - 12) * 0.25)
-    const lossPenalty = latest.packetLoss * 2.5
-    return Math.max(20, Math.min(99, Math.round(base - latencyPenalty - lossPenalty)))
-  }, [latest])
+  const healthScore = networkHealth.health?.healthScore ?? null
+  const healthCategory = networkHealth.health?.healthCategory ?? null
 
   const calcDelta = (curr, prev, suffix = '') => {
     if (curr == null || prev == null || metrics.length < 2) return undefined
@@ -236,17 +226,18 @@ function App() {
       />
       <StatCard
         label="Network Health"
-        value={latest ? healthScore : '—'}
-        unit={latest ? '%' : undefined}
-        trend={latest ? latest.networkStatus : undefined}
+        value={healthScore !== null ? healthScore : '—'}
+        unit={healthScore !== null ? '/100' : undefined}
+        trend={healthCategory ?? undefined}
         trendPositive={
-          latest
-            ? latest.networkStatus === 'Optimal' ||
-              latest.networkStatus === 'Normal'
-            : true
+          healthCategory === 'Excellent' || healthCategory === 'Good'
         }
         subtitle={
-          latest ? 'From simulated API status' : 'Waiting for backend...'
+          healthScore !== null
+            ? 'Weighted backend score'
+            : networkHealth.loading
+              ? 'Scoring metrics...'
+              : 'Health unavailable'
         }
         icon={HeartPulse}
         accent="emerald"
@@ -319,10 +310,7 @@ function App() {
                   />
                 </div>
                 <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
-                  <NetworkHealthPanel
-                    healthScore={healthScore}
-                    networkStatus={latest?.networkStatus}
-                  />
+                  <NetworkHealthPanel healthState={networkHealth} />
                 </Suspense>
               </section>
 
@@ -428,10 +416,7 @@ function App() {
                 </Suspense>
               </div>
               <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
-                <NetworkHealthPanel
-                  healthScore={healthScore}
-                  networkStatus={latest?.networkStatus}
-                />
+                <NetworkHealthPanel healthState={networkHealth} />
               </Suspense>
             </div>
           )}
@@ -455,10 +440,7 @@ function App() {
           {activeTab === 'health' && (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
               <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
-                <NetworkHealthPanel
-                  healthScore={healthScore}
-                  networkStatus={latest?.networkStatus}
-                />
+                <NetworkHealthPanel healthState={networkHealth} />
               </Suspense>
               <div className="space-y-6 xl:col-span-2">
                 <LatencyChart

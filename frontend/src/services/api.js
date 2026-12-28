@@ -202,3 +202,11 @@ export function getNetworkHistory(params = {}, options = {}) {
 export function getNetworkAnalytics(params = {}, options = {}) {
   return apiRequest(`/network/analytics${buildQueryString(params)}`, options)
 }
+
+/**
+ * Fetches weighted network health score, category, per-metric scores,
+ * actionable recommendations, and confirmed anomaly status (GET /api/network/health).
+ */
+export function getNetworkHealth(options = {}) {
+  return apiRequest('/network/health', options)
+}
