@@ -36,17 +36,11 @@ async function parseJsonSafely(response) {
 
 /**
  * ML prediction controller.
+ * Expects req.body to be validated and sanitized by validatePredictionInput.
  * Forwards network metrics to the Python FastAPI ML service (POST /api/predict)
- * and returns a clean JSON response without exposing internal service details.
+ * and returns clean JSON without exposing stack traces or internal service URLs.
  */
 export async function predictNetworkStatus(req, res, next) {
-  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-    return res.status(422).json({
-      success: false,
-      message: 'Request body must be a JSON object containing network metrics.',
-    })
-  }
-
   const targetUrl = `${config.mlServiceUrl}/api/predict`
   const controller = new AbortController()
   let timedOut = false
@@ -56,9 +50,8 @@ export async function predictNetworkStatus(req, res, next) {
     controller.abort()
   }, config.mlServiceTimeoutMs)
 
-  let response
   try {
-    response = await fetch(targetUrl, {
+    const response = await fetch(targetUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -67,32 +60,13 @@ export async function predictNetworkStatus(req, res, next) {
       body: JSON.stringify(req.body),
       signal: controller.signal,
     })
-  } catch (error) {
-    if (timedOut || error?.name === 'AbortError') {
-      return res.status(504).json({
-        success: false,
-        message: 'ML prediction service timed out.',
-      })
-    }
 
-    if (isConnectionError(error)) {
-      return res.status(503).json({
-        success: false,
-        message: 'ML prediction service is unavailable.',
-      })
-    }
-
-    return next(error)
-  } finally {
-    clearTimeout(timeoutId)
-  }
-
-  try {
     const data = await parseJsonSafely(response)
 
     if (response.status === 422) {
       return res.status(422).json({
         success: false,
+        status: 'error',
         message: 'Invalid network metrics input.',
         details: data?.detail ?? null,
       })
@@ -101,6 +75,7 @@ export async function predictNetworkStatus(req, res, next) {
     if (response.status === 503) {
       return res.status(503).json({
         success: false,
+        status: 'error',
         message: 'ML prediction service is unavailable.',
       })
     }
@@ -108,19 +83,44 @@ export async function predictNetworkStatus(req, res, next) {
     if (!response.ok) {
       return res.status(502).json({
         success: false,
+        status: 'error',
         message: 'Received an unexpected response from the ML prediction service.',
       })
     }
 
-    if (!data || data.success !== true || typeof data.prediction !== 'object' || data.prediction === null) {
+    if (
+      !data ||
+      data.success !== true ||
+      typeof data.prediction !== 'object' ||
+      data.prediction === null
+    ) {
       return res.status(502).json({
         success: false,
+        status: 'error',
         message: 'Received an invalid response from the ML prediction service.',
       })
     }
 
     return res.status(200).json(data)
   } catch (error) {
+    if (timedOut || error?.name === 'AbortError') {
+      return res.status(504).json({
+        success: false,
+        status: 'error',
+        message: 'ML prediction service timed out.',
+      })
+    }
+
+    if (isConnectionError(error)) {
+      return res.status(503).json({
+        success: false,
+        status: 'error',
+        message: 'ML prediction service is unavailable.',
+      })
+    }
+
     return next(error)
+  } finally {
+    clearTimeout(timeoutId)
   }
 }

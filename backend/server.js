@@ -5,18 +5,38 @@ import healthRoutes from './routes/healthRoutes.js'
 import mlPredictionRoutes from './routes/mlPredictionRoutes.js'
 import networkMetricsRoutes from './routes/networkMetricsRoutes.js'
 import { requestLogger } from './middleware/requestLogger.js'
+import { securityHeaders } from './middleware/securityHeaders.js'
+import { createRateLimiter } from './middleware/rateLimiter.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
 const app = express()
 
-// Core middleware
+// Disable X-Powered-By header to avoid fingerprinting Express
+app.disable('x-powered-by')
+
+// Security headers & CORS
+app.use(securityHeaders)
 app.use(
   cors({
     origin: config.clientUrl,
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept'],
+    credentials: false,
+    maxAge: 600,
   })
 )
-app.use(express.json())
+
+// Request body parsing with strict size limit
+app.use(express.json({ limit: config.jsonBodyLimit, strict: true }))
 app.use(requestLogger)
+
+// General API rate limiter
+const apiRateLimiter = createRateLimiter({
+  windowMs: config.apiRateLimitWindowMs,
+  max: config.apiRateLimitMax,
+  message: 'Too many API requests. Please slow down and try again shortly.',
+})
+app.use('/api', apiRateLimiter)
 
 // API routes
 app.use('/api/health', healthRoutes)
