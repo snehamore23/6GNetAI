@@ -8,8 +8,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.routes.anomaly import router as anomaly_router
 from app.routes.health import router as health_router
 from app.routes.prediction import router as prediction_router
+from app.services.anomaly_service import anomaly_service
 from app.services.model_service import model_service
 
 logger = logging.getLogger(__name__)
@@ -24,12 +26,21 @@ allowed_origins = [
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Load ML artifacts once during application startup."""
+    """Load classification and anomaly ML artifacts once during startup."""
     try:
         model_service.load_artifacts()
         logger.info("ML artifacts loaded successfully (load_count=%d).", model_service.load_count)
     except RuntimeError as exc:
         logger.error("ML artifacts could not be loaded at startup: %s", exc)
+
+    try:
+        anomaly_service.load_artifacts()
+        logger.info(
+            "Anomaly model artifacts loaded successfully (load_count=%d).",
+            anomaly_service.load_count,
+        )
+    except RuntimeError as exc:
+        logger.error("Anomaly model artifacts could not be loaded at startup: %s", exc)
     yield
 
 
@@ -74,3 +85,4 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
 # Register API routes
 app.include_router(health_router)
 app.include_router(prediction_router)
+app.include_router(anomaly_router)

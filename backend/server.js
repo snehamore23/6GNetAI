@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import config from './config/env.js'
+import anomalyDetectionRoutes from './routes/anomalyDetectionRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
 import mlPredictionRoutes from './routes/mlPredictionRoutes.js'
 import networkMetricsRoutes from './routes/networkMetricsRoutes.js'
@@ -42,6 +43,7 @@ app.use('/api', apiRateLimiter)
 app.use('/api/health', healthRoutes)
 app.use('/api/network', networkMetricsRoutes)
 app.use('/api/ml', mlPredictionRoutes)
+app.use('/api/ml', anomalyDetectionRoutes)
 
 // Fallback and error-handling middleware (must come after routes)
 app.use(notFound)
