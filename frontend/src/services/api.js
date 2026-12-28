@@ -138,3 +138,28 @@ export function getMLPrediction(metrics, options = {}) {
     body: JSON.stringify(payload),
   })
 }
+
+/**
+ * Sends five network metrics to Express -> FastAPI Isolation Forest model
+ * (POST /api/ml/anomaly-detection) and returns anomaly status, score, and classification.
+ */
+export function getAnomalyDetection(metrics, options = {}) {
+  const { headers, ...restOptions } = options
+  const payload = {
+    download_speed: metrics.download_speed,
+    upload_speed: metrics.upload_speed,
+    latency: metrics.latency,
+    packet_loss: metrics.packet_loss,
+    bandwidth_usage: metrics.bandwidth_usage,
+  }
+
+  return apiRequest('/ml/anomaly-detection', {
+    ...restOptions,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify(payload),
+  })
+}

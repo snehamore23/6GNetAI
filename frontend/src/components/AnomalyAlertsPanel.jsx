@@ -1,12 +1,13 @@
 import { memo, useMemo, useState } from 'react'
 import {
+  AlertCircle,
   AlertTriangle,
   CheckCircle2,
   Info,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
-import { ANOMALY_SUMMARY } from '../data/simulatedData'
 
 const SEVERITY_STYLE = {
   critical: {
@@ -29,14 +30,25 @@ const SEVERITY_STYLE = {
   },
 }
 
-const ANOMALY_STATUS_STYLE = {
-  Elevated: 'bg-rose-500/15 text-rose-300',
-  Detected: 'bg-amber-500/15 text-amber-300',
-  Monitoring: 'bg-neon-purple/15 text-purple-300',
-  Clear: 'bg-emerald-500/15 text-emerald-300',
+const DEFAULT_ANOMALY_STATE = {
+  result: null,
+  loading: false,
+  error: null,
+  lastCheckedAt: null,
+  retryDetection: null,
 }
 
-function AnomalyAlertsPanel({ alerts, onAcknowledge, onAcknowledgeAll }) {
+function formatScore(score) {
+  if (typeof score !== 'number' || !Number.isFinite(score)) return '—'
+  return `${score > 0 ? '+' : ''}${score.toFixed(4)}`
+}
+
+function AnomalyAlertsPanel({
+  alerts,
+  onAcknowledge,
+  onAcknowledgeAll,
+  anomalyState = DEFAULT_ANOMALY_STATE,
+}) {
   const [filter, setFilter] = useState('all')
 
   const filteredAlerts = useMemo(
@@ -54,56 +66,216 @@ function AnomalyAlertsPanel({ alerts, onAcknowledge, onAcknowledgeAll }) {
     [alerts],
   )
 
+  const { result, loading, error, lastCheckedAt, retryDetection } = anomalyState
+  // Rely strictly on the boolean returned by the Isolation Forest backend API
+  const isAnomaly = result?.anomaly_detected === true
+  const hasResult = result !== null && typeof result?.anomaly_detected === 'boolean'
+  const inputMetrics = result?.input ?? null
+
   return (
     <div className="space-y-5">
-      {/* Anomaly detection summary strip */}
+      {/* Live AI-based anomaly detection summary (Isolation Forest) */}
       <div className="card-surface rounded-2xl p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neon-blue/15 text-neon-blue ring-1 ring-neon-blue/30">
-              <ShieldCheck className="h-5 w-5" />
+            <div
+              className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ${
+                hasResult && isAnomaly
+                  ? 'bg-rose-500/15 text-rose-400 ring-rose-500/35'
+                  : hasResult
+                    ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/35'
+                    : 'bg-neon-blue/15 text-neon-blue ring-neon-blue/30'
+              }`}
+            >
+              {hasResult && isAnomaly ? (
+                <ShieldAlert className="h-5 w-5" />
+              ) : (
+                <ShieldCheck className="h-5 w-5" />
+              )}
             </div>
             <div>
               <h2 className="text-base font-semibold text-white">
-                Anomaly Detection
+                AI Anomaly Detection
               </h2>
               <p className="text-xs text-slate-400">
-                Simulated pattern scoring across monitored nodes
+                Isolation Forest detection using simulated backend metrics
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-navy-700 bg-navy-900 px-2.5 py-1 text-[11px] font-medium text-slate-300">
-            9 Events Analyzed
-          </span>
+
+          <div className="flex items-center gap-2">
+            {loading && hasResult && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                <RefreshCw className="h-3 w-3 animate-spin text-neon-blue" />
+                Checking...
+              </span>
+            )}
+
+            {hasResult ? (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+                  isAnomaly
+                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                    : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isAnomaly ? 'bg-rose-400' : 'bg-emerald-400'
+                  }`}
+                />
+                {result.classification}
+              </span>
+            ) : loading ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+                <RefreshCw className="h-3 w-3 animate-spin" />
+                Checking
+              </span>
+            ) : error ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300">
+                <AlertCircle className="h-3.5 w-3.5" />
+                Unavailable
+              </span>
+            ) : (
+              <span className="rounded-full border border-navy-700 bg-navy-900 px-2.5 py-1 text-[11px] font-medium text-slate-400">
+                Waiting for metrics
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {ANOMALY_SUMMARY.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-xl border border-navy-700/80 bg-navy-900/70 p-3.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-300">
-                  {item.label}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ANOMALY_STATUS_STYLE[item.status]}`}
-                >
-                  {item.status}
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-xl font-bold text-white">
-                  {item.count}
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  Score {item.score.toFixed(2)}
-                </span>
-              </div>
+        {/* Graceful error banner when anomaly API fails */}
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              <span>{error}</span>
             </div>
-          ))}
+            {retryDetection && (
+              <button
+                type="button"
+                onClick={retryDetection}
+                disabled={loading}
+                className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 font-medium text-rose-100 transition-colors hover:bg-rose-500/30 disabled:opacity-60"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Anomaly status cards */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-navy-700/80 bg-navy-900/70 p-3.5">
+            <p className="text-[11px] text-slate-400">Classification</p>
+            <p
+              className={`mt-1 text-lg font-bold ${
+                hasResult
+                  ? isAnomaly
+                    ? 'text-rose-400'
+                    : 'text-emerald-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              {hasResult ? result.classification : loading ? '...' : '—'}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              Isolation Forest output
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-navy-700/80 bg-navy-900/70 p-3.5">
+            <p className="text-[11px] text-slate-400">Anomaly Detected</p>
+            <p
+              className={`mt-1 text-lg font-bold ${
+                hasResult
+                  ? isAnomaly
+                    ? 'text-orange-400'
+                    : 'text-emerald-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              {hasResult ? (isAnomaly ? 'Yes' : 'No') : loading ? '...' : '—'}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              {hasResult
+                ? isAnomaly
+                  ? 'Unusual pattern flagged'
+                  : 'Within healthy baseline'
+                : 'Awaiting API response'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-navy-700/80 bg-navy-900/70 p-3.5">
+            <p className="text-[11px] text-slate-400">Anomaly Score</p>
+            <p
+              className={`mt-1 font-mono text-lg font-bold ${
+                hasResult
+                  ? isAnomaly
+                    ? 'text-rose-400'
+                    : 'text-neon-blue'
+                  : 'text-slate-400'
+              }`}
+            >
+              {hasResult ? formatScore(result.anomaly_score) : loading ? '...' : '—'}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              {'> 0'} Anomaly • {'≤ 0'} Normal
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-navy-700/80 bg-navy-900/70 p-3.5">
+            <p className="text-[11px] text-slate-400">Latest Detection</p>
+            <p className="mt-1 text-lg font-bold text-white">
+              {lastCheckedAt ?? (loading ? '...' : '—')}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              Synced with backend API
+            </p>
+          </div>
         </div>
+
+        {/* Network metrics evaluated by the anomaly detector */}
+        {inputMetrics && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-navy-700/70 bg-navy-900/50 px-3.5 py-2.5 text-xs">
+            <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+              Evaluated Metrics (Sim)
+            </span>
+            <span className="text-slate-300">
+              DL:{' '}
+              <strong className="font-semibold text-white">
+                {inputMetrics.download_speed} Mbps
+              </strong>
+            </span>
+            <span className="text-slate-300">
+              UL:{' '}
+              <strong className="font-semibold text-white">
+                {inputMetrics.upload_speed} Mbps
+              </strong>
+            </span>
+            <span className="text-slate-300">
+              Latency:{' '}
+              <strong className="font-semibold text-white">
+                {inputMetrics.latency} ms
+              </strong>
+            </span>
+            <span className="text-slate-300">
+              Loss:{' '}
+              <strong className="font-semibold text-white">
+                {inputMetrics.packet_loss}%
+              </strong>
+            </span>
+            <span className="text-slate-300">
+              BW:{' '}
+              <strong className="font-semibold text-white">
+                {inputMetrics.bandwidth_usage}%
+              </strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Alerts & notifications list */}

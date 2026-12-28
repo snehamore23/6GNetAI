@@ -17,6 +17,7 @@ import Sidebar from './components/Sidebar'
 import StatCard from './components/StatCard'
 import Topbar from './components/Topbar'
 import { INITIAL_ALERTS } from './data/simulatedData'
+import { useAnomalyDetection } from './hooks/useAnomalyDetection'
 import { useMLPrediction } from './hooks/useMLPrediction'
 import { useNetworkData } from './hooks/useNetworkData'
 
@@ -55,7 +56,7 @@ const PAGE_META = {
   },
   alerts: {
     title: 'Anomalies & Alerts',
-    subtitle: 'Simulated anomaly scores and operational notifications',
+    subtitle: 'AI anomaly detection (Isolation Forest) and operational alerts',
   },
   health: {
     title: 'Network Health',
@@ -118,6 +119,7 @@ function App() {
   const previous = metrics.length > 1 ? metrics[metrics.length - 2] : latest
 
   const mlPrediction = useMLPrediction(latest)
+  const anomalyDetection = useAnomalyDetection(latest)
 
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -336,6 +338,7 @@ function App() {
                       alerts={alerts}
                       onAcknowledge={handleAcknowledgeAlert}
                       onAcknowledgeAll={handleAcknowledgeAll}
+                      anomalyState={anomalyDetection}
                     />
                   </Suspense>
                 </div>
@@ -417,6 +420,7 @@ function App() {
                 alerts={alerts}
                 onAcknowledge={handleAcknowledgeAlert}
                 onAcknowledgeAll={handleAcknowledgeAll}
+                anomalyState={anomalyDetection}
               />
             </Suspense>
           )}
