@@ -2,7 +2,7 @@ const DEFAULT_API_URL = 'http://localhost:5000/api'
 const DEFAULT_TIMEOUT_MS = 5000
 
 // Read the backend base URL from Vite's environment variable and strip trailing slashes
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(
+export const API_BASE_URL = (import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(
   /\/+$/,
   '',
 )
