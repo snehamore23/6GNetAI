@@ -1,52 +1,15 @@
-import config from '../config/env.js'
 import { networkMetricsHistoryRepository } from '../repositories/networkMetricsHistoryRepository.js'
+import { anomalyDetectionClient } from '../services/anomalyDetectionClient.js'
 import { generateNetworkMetric } from '../services/networkDataGenerator.js'
 import { calculateNetworkHealth } from '../services/networkHealthService.js'
-
-/**
- * Queries the Python FastAPI Isolation Forest API for the exact boolean
- * anomaly_detected result. Returns null cleanly when unavailable.
- * Never infers an anomaly from anomaly_score alone.
- */
-async function fetchConfirmedAnomalyFlag(metrics) {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), config.mlServiceTimeoutMs)
-
-  try {
-    const response = await fetch(`${config.mlServiceUrl}/api/anomaly-detection`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        download_speed: metrics.downloadSpeed,
-        upload_speed: metrics.uploadSpeed,
-        latency: metrics.latency,
-        packet_loss: metrics.packetLoss,
-        bandwidth_usage: metrics.bandwidthUsage,
-      }),
-      signal: controller.signal,
-    })
-
-    if (!response.ok) return null
-    const data = await response.json()
-    if (data?.success === true && typeof data.anomaly_detected === 'boolean') {
-      return data.anomaly_detected
-    }
-    return null
-  } catch {
-    return null
-  } finally {
-    clearTimeout(timeoutId)
-  }
-}
 
 /**
  * GET /api/network/health
  * Computes weighted network health score (0–100), category, per-metric scores,
  * actionable recommendations, and confirmed Isolation Forest anomaly status
- * (true, false, or null when the ML service is unavailable).
+ * (true, false, or null when unavailable).
+ * Reuses anomalyDetectionClient cache/in-flight deduplication to avoid duplicate
+ * FastAPI calls for identical metric readings.
  */
 export async function getNetworkHealth(req, res, next) {
   try {
@@ -70,7 +33,7 @@ export async function getNetworkHealth(req, res, next) {
       }
     }
 
-    const anomalyDetected = await fetchConfirmedAnomalyFlag(latestMetrics)
+    const anomalyDetected = await anomalyDetectionClient.getConfirmedAnomalyFlag(latestMetrics)
     const health = calculateNetworkHealth(latestMetrics, { anomalyDetected })
 
     return res.status(200).json({

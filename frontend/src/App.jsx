@@ -134,7 +134,9 @@ function App() {
 
   const mlPrediction = useMLPrediction(latest)
   const anomalyDetection = useAnomalyDetection(latest)
-  const anomalyHistory = useAnomalyHistory(anomalyDetection.result)
+  const anomalyHistory = useAnomalyHistory(anomalyDetection.result, {
+    enabled: activeTab === 'alerts',
+  })
   const networkAnalytics = useNetworkAnalytics(latest, {
     enabled: activeTab === 'analytics',
   })

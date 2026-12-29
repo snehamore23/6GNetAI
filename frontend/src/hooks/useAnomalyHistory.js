@@ -10,7 +10,7 @@ const DEFAULT_LIMIT = 8
  * NOTE: History is currently backed by a temporary in-memory store on the
  * backend and resets when the Express server restarts.
  */
-export function useAnomalyHistory(latestDetectionResult) {
+export function useAnomalyHistory(latestDetectionResult, { enabled = false } = {}) {
   const [filters, setFilters] = useState({
     page: 1,
     limit: DEFAULT_LIMIT,
@@ -103,21 +103,23 @@ export function useAnomalyHistory(latestDetectionResult) {
     }
   }, [])
 
-  // Fetch on mount and whenever filters/page change
+  // Fetch on mount/open and whenever filters/page change while tab is active
   useEffect(() => {
+    if (!enabled) return undefined
     fetchAll(filters, { silent: hasDataRef.current })
     return () => {
       abortRef.current?.abort()
     }
-  }, [filters, fetchAll])
+  }, [enabled, filters, fetchAll])
 
-  // Refresh quietly whenever a new actual detection result arrives
+  // Refresh quietly whenever a new actual detection result arrives while tab is open
   useEffect(() => {
+    if (!enabled) return
     const ts = latestDetectionResult?.timestamp
     if (!ts || ts === lastResultTimestampRef.current) return
     lastResultTimestampRef.current = ts
     fetchAll(filters, { silent: true })
-  }, [latestDetectionResult, filters, fetchAll])
+  }, [enabled, latestDetectionResult, filters, fetchAll])
 
   const setClassification = useCallback((classification) => {
     setFilters((prev) => ({ ...prev, classification, page: 1 }))

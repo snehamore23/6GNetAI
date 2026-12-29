@@ -6,7 +6,7 @@ import {
 } from '../services/api'
 
 const POLL_INTERVAL_MS = 5000
-const DEVICES_REFRESH_EVERY_TICKS = 3
+const DEVICES_REFRESH_EVERY_TICKS = 6
 const MAX_HISTORY_POINTS = 18
 
 function formatTimeLabel(isoTimestamp) {
@@ -194,20 +194,42 @@ export function useNetworkData({ isPolling }) {
     }
   }, [fetchHealth, fetchMetrics, fetchDevices])
 
-  // Poll simulated metrics every 5 seconds while live polling is enabled
+  // Poll simulated metrics every 5 seconds while visible and polling is enabled.
+  // Skipping ticks in hidden background tabs prevents multiple open tabs from
+  // multiplying unnecessary backend and ML requests.
   useEffect(() => {
     if (!isPolling) return undefined
 
-    const intervalId = setInterval(() => {
+    const runTick = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        return
+      }
       tickCountRef.current += 1
       fetchMetrics({ silent: true })
 
       if (tickCountRef.current % DEVICES_REFRESH_EVERY_TICKS === 0) {
         fetchDevices({ silent: true })
       }
-    }, POLL_INTERVAL_MS)
+    }
 
-    return () => clearInterval(intervalId)
+    const intervalId = setInterval(runTick, POLL_INTERVAL_MS)
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchMetrics({ silent: hasMetricsRef.current })
+      }
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+
+    return () => {
+      clearInterval(intervalId)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
+    }
   }, [isPolling, fetchMetrics, fetchDevices])
 
   const refreshNow = useCallback(() => {

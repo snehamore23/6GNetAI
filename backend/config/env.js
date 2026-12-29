@@ -31,6 +31,7 @@ const config = {
     process.env.NETWORK_HISTORY_MAX_RECORDS,
     1000
   ),
+  anomalyCacheTtlMs: parsePositiveInt(process.env.ANOMALY_CACHE_TTL_MS, 30_000),
 }
 
 export default config
