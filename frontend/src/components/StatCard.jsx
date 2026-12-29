@@ -48,19 +48,19 @@ function StatCard({
 
   return (
     <div
-      className={`card-surface relative overflow-hidden rounded-2xl p-5 transition-all duration-200 ${style.hoverBorder}`}
+      className={`card-surface relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-all duration-200 sm:p-5 2xl:p-4 ${style.hoverBorder}`}
     >
       {/* Subtle corner accent */}
       <div
         className={`pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-gradient-to-br ${style.glow} to-transparent blur-xl`}
       />
 
-      <div className="relative flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-slate-400 uppercase">
+      <div className="relative flex items-start justify-between gap-2.5">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase sm:text-xs">
             {label}
           </p>
-          <div className="mt-2 flex items-baseline gap-1.5">
+          <div className="mt-2 flex flex-wrap items-baseline gap-1.5">
             <span className="text-2xl font-bold tracking-tight text-white">
               {value}
             </span>
@@ -71,14 +71,14 @@ function StatCard({
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${style.iconBg}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-10 sm:w-10 ${style.iconBg}`}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
       </div>
 
-      <div className="relative mt-4 flex items-center justify-between gap-2 text-xs">
-        <span className="truncate text-slate-400">{subtitle}</span>
+      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
+        <span className="min-w-0 text-slate-400">{subtitle}</span>
         {trend && (
           <span
             className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-medium ${

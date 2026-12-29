@@ -91,12 +91,12 @@ function CongestionPanel({
   return (
     <div className="card-surface rounded-2xl p-5">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-purple/15 text-neon-purple ring-1 ring-neon-purple/35">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neon-purple/15 text-neon-purple ring-1 ring-neon-purple/35">
             <BrainCircuit className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-white">
               AI Congestion Prediction
             </h2>
@@ -106,28 +106,30 @@ function CongestionPanel({
           </div>
         </div>
 
+        <div className="shrink-0 self-start">
         {statusStyle ? (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusStyle.badge}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${statusStyle.badge}`}
           >
             <Sparkles className="h-3.5 w-3.5" />
             {predictedStatus}
           </span>
         ) : loading ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
             <RefreshCw className="h-3 w-3 animate-spin" />
             Predicting
           </span>
         ) : error ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300">
             <AlertCircle className="h-3.5 w-3.5" />
             ML Unavailable
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-700 bg-navy-900 px-3 py-1 text-xs font-medium text-slate-400">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-navy-700 bg-navy-900 px-3 py-1 text-xs font-medium text-slate-400">
             Waiting for metrics
           </span>
         )}
+        </div>
       </div>
 
       {/* ML error notice (graceful fallback without hiding dashboard) */}

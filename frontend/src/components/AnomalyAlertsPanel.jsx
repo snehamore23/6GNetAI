@@ -76,10 +76,10 @@ function AnomalyAlertsPanel({
     <div className="space-y-5">
       {/* Live AI-based anomaly detection summary (Isolation Forest) */}
       <div className="card-surface rounded-2xl p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <div
-              className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${
                 hasResult && isAnomaly
                   ? 'bg-rose-500/15 text-rose-400 ring-rose-500/35'
                   : hasResult
@@ -93,7 +93,7 @@ function AnomalyAlertsPanel({
                 <ShieldCheck className="h-5 w-5" />
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-white">
                 AI Anomaly Detection
               </h2>
@@ -103,7 +103,7 @@ function AnomalyAlertsPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 self-start">
             {loading && hasResult && (
               <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                 <RefreshCw className="h-3 w-3 animate-spin text-neon-blue" />
@@ -335,7 +335,7 @@ function AnomalyAlertsPanel({
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
                       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconColor}`} />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">

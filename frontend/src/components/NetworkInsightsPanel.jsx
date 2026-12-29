@@ -146,7 +146,7 @@ function NetworkInsightsPanel({ insightsState }) {
         {insights && (
           <div className="mt-5 space-y-4">
             {/* Summary banner */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-navy-700/80 bg-navy-900/75 p-4">
+            <div className="flex flex-col gap-4 rounded-xl border border-navy-700/80 bg-navy-900/75 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-sm font-semibold text-white">
                   {insights.overallSummary}
@@ -155,7 +155,7 @@ function NetworkInsightsPanel({ insightsState }) {
                   {insights.scoreExplanation}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-navy-800 pt-3 sm:flex-col sm:items-end sm:gap-1.5 sm:border-t-0 sm:pt-0">
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-bold text-white">
                     {insights.healthScore}

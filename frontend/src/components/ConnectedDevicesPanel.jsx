@@ -60,15 +60,15 @@ function ConnectedDevicesPanel({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-auto">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search device or IP..."
-              className="w-44 rounded-lg border border-navy-700 bg-navy-900 py-1.5 pr-3 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-neon-blue/60 focus:outline-none sm:w-52"
+              className="w-full rounded-lg border border-navy-700 bg-navy-900 py-1.5 pr-3 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-neon-blue/60 focus:outline-none sm:w-52"
             />
           </div>
 
@@ -76,7 +76,7 @@ function ConnectedDevicesPanel({
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter devices by status"
-            className="rounded-lg border border-navy-700 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-neon-purple/60 focus:outline-none"
+            className="w-full rounded-lg border border-navy-700 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-neon-purple/60 focus:outline-none sm:w-auto"
           >
             <option value="All">All Status</option>
             <option value="Online">Online</option>

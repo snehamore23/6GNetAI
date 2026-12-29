@@ -162,30 +162,30 @@ function AnomalyHistoryPanel({ historyState }) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="flex items-center gap-1.5 text-slate-400">
-            <span>From</span>
+        <div className="grid w-full grid-cols-1 gap-2 text-xs sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <label className="flex items-center gap-2 text-slate-400">
+            <span className="w-9 shrink-0 sm:w-auto">From</span>
             <input
               type="date"
               value={filters.startDate}
               onChange={(e) => setDateRange(e.target.value, filters.endDate)}
-              className="rounded-lg border border-navy-700 bg-navy-900 px-2 py-1 text-xs text-slate-200 focus:border-neon-blue/60 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-navy-700 bg-navy-900 px-2 py-1.5 text-xs text-slate-200 focus:border-neon-blue/60 focus:outline-none sm:flex-none sm:py-1"
             />
           </label>
-          <label className="flex items-center gap-1.5 text-slate-400">
-            <span>To</span>
+          <label className="flex items-center gap-2 text-slate-400">
+            <span className="w-9 shrink-0 sm:w-auto">To</span>
             <input
               type="date"
               value={filters.endDate}
               onChange={(e) => setDateRange(filters.startDate, e.target.value)}
-              className="rounded-lg border border-navy-700 bg-navy-900 px-2 py-1 text-xs text-slate-200 focus:border-neon-blue/60 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-navy-700 bg-navy-900 px-2 py-1.5 text-xs text-slate-200 focus:border-neon-blue/60 focus:outline-none sm:flex-none sm:py-1"
             />
           </label>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="rounded-lg border border-navy-700 bg-navy-900 px-2.5 py-1 text-xs text-slate-300 hover:border-neon-purple/50 hover:text-white"
+              className="rounded-lg border border-navy-700 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-300 hover:border-neon-purple/50 hover:text-white sm:py-1"
             >
               Clear
             </button>

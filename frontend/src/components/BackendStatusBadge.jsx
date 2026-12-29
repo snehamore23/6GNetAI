@@ -37,7 +37,7 @@ function BackendStatusBadge({ backendStatus, onRetry }) {
       disabled={status === 'checking'}
       title={tooltip}
       aria-label={`Backend status: ${style.label}`}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-wait sm:px-3 ${style.pill}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-wait sm:px-3 ${style.pill}`}
     >
       {status === 'checking' ? (
         <RefreshCw className="h-3 w-3 animate-spin" />

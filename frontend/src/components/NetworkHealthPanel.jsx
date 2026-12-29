@@ -92,12 +92,12 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
   return (
     <div className="card-surface rounded-2xl p-5">
       {/* Header */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
             <HeartPulse className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-white">
               Network Health Score
             </h2>
@@ -109,12 +109,12 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
 
         {categoryStyle ? (
           <span
-            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${categoryStyle.badge}`}
+            className={`inline-flex shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${categoryStyle.badge}`}
           >
             {category}
           </span>
         ) : loading ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-300">
             <RefreshCw className="h-3 w-3 animate-spin" />
             Scoring
           </span>

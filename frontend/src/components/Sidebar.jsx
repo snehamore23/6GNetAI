@@ -42,12 +42,12 @@ function Sidebar({ activeTab, onSelectTab, unreadAlerts, isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-navy-700/80 bg-navy-900/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] flex-col border-r border-navy-700/80 bg-navy-900/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:max-w-none lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand header */}
-        <div className="flex h-16 items-center justify-between border-b border-navy-700/80 px-5">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-navy-700/80 px-4 sm:h-16 sm:px-5">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-neon-blue via-neon-indigo to-neon-purple shadow-lg shadow-neon-purple/25">
               <Radio className="h-5 w-5 text-white" />
@@ -73,8 +73,8 @@ function Sidebar({ activeTab, onSelectTab, unreadAlerts, isOpen, onClose }) {
         </div>
 
         {/* Navigation links */}
-        <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-5">
-          <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3 sm:space-y-1.5 sm:py-5">
+          <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase sm:mb-2">
             Monitoring
           </p>
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -84,7 +84,7 @@ function Sidebar({ activeTab, onSelectTab, unreadAlerts, isOpen, onClose }) {
                 key={id}
                 type="button"
                 onClick={() => handleSelect(id)}
-                className={`group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all sm:py-2.5 ${
                   isActive
                     ? 'border border-neon-purple/40 bg-gradient-to-r from-neon-purple/20 via-neon-indigo/15 to-neon-blue/10 text-white shadow-sm shadow-neon-purple/15'
                     : 'border border-transparent text-slate-300 hover:bg-navy-800/80 hover:text-white'
@@ -111,7 +111,7 @@ function Sidebar({ activeTab, onSelectTab, unreadAlerts, isOpen, onClose }) {
         </nav>
 
         {/* Bottom environment card */}
-        <div className="border-t border-navy-700/80 p-4">
+        <div className="shrink-0 border-t border-navy-700/80 p-3 sm:p-4">
           <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
