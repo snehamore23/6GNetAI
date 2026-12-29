@@ -16,6 +16,9 @@ const app = express()
 // Disable X-Powered-By header to avoid fingerprinting Express
 app.disable('x-powered-by')
 
+// Configure proxy trust explicitly (false locally; set TRUST_PROXY=1 on Render)
+app.set('trust proxy', config.trustProxy)
+
 // Security headers & CORS
 app.use(securityHeaders)
 app.use(
