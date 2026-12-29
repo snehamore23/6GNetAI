@@ -59,7 +59,10 @@ class ModelService:
             if not path.exists()
         ]
         if missing:
-            self.load_error = f"Missing ML artifact(s): {', '.join(missing)}."
+            self.load_error = (
+                f"Missing ML artifact(s): {', '.join(missing)}. "
+                "Run 'python scripts/setup_models.py' from the ml-service directory to generate them."
+            )
             raise RuntimeError(self.load_error)
 
         try:

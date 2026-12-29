@@ -41,6 +41,12 @@ async def lifespan(_app: FastAPI):
         )
     except RuntimeError as exc:
         logger.error("Anomaly model artifacts could not be loaded at startup: %s", exc)
+
+    if not model_service.is_loaded or not anomaly_service.is_loaded:
+        logger.error(
+            "One or more ML artifacts are missing or unreadable. "
+            "From the ml-service directory, run: python scripts/setup_models.py"
+        )
     yield
 
 
