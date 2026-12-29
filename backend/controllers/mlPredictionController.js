@@ -1,38 +1,5 @@
 import config from '../config/env.js'
-
-/**
- * Checks whether an error returned by fetch represents a network/connection failure.
- */
-function isConnectionError(error) {
-  if (error instanceof TypeError) {
-    return true
-  }
-
-  const code = error?.cause?.code || error?.code
-  return [
-    'ECONNREFUSED',
-    'ENOTFOUND',
-    'ECONNRESET',
-    'EHOSTUNREACH',
-    'ETIMEDOUT',
-  ].includes(code)
-}
-
-/**
- * Safely parses a JSON response body, returning null if the body is not valid JSON.
- */
-async function parseJsonSafely(response) {
-  const contentType = response.headers.get('content-type') || ''
-  if (!contentType.includes('application/json')) {
-    return null
-  }
-
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
-}
+import { isConnectionError, parseJsonSafely } from '../utils/httpClient.js'
 
 /**
  * ML prediction controller.

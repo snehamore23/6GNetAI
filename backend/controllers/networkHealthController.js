@@ -1,6 +1,5 @@
-import { networkMetricsHistoryRepository } from '../repositories/networkMetricsHistoryRepository.js'
 import { anomalyDetectionClient } from '../services/anomalyDetectionClient.js'
-import { generateNetworkMetric } from '../services/networkDataGenerator.js'
+import { getOrCreateLatestMetrics } from '../services/latestMetricsService.js'
 import { calculateNetworkHealth } from '../services/networkHealthService.js'
 
 /**
@@ -13,26 +12,7 @@ import { calculateNetworkHealth } from '../services/networkHealthService.js'
  */
 export async function getNetworkHealth(req, res, next) {
   try {
-    // Reuse the latest recorded network metric reading if available; otherwise generate one
-    let latestMetrics = null
-    try {
-      const history = await networkMetricsHistoryRepository.getHistory({ page: 1, limit: 1 })
-      if (history.records.length > 0) {
-        latestMetrics = history.records[0]
-      }
-    } catch {
-      latestMetrics = null
-    }
-
-    if (!latestMetrics) {
-      latestMetrics = generateNetworkMetric()
-      try {
-        await networkMetricsHistoryRepository.saveMetric(latestMetrics)
-      } catch {
-        // Ignore history write error so health scoring still succeeds
-      }
-    }
-
+    const latestMetrics = await getOrCreateLatestMetrics()
     const anomalyDetected = await anomalyDetectionClient.getConfirmedAnomalyFlag(latestMetrics)
     const health = calculateNetworkHealth(latestMetrics, { anomalyDetected })
 

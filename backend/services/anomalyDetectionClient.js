@@ -1,34 +1,9 @@
 import config from '../config/env.js'
 import { buildMetricFingerprint } from '../models/anomalyHistoryModel.js'
 import { anomalyHistoryRepository } from '../repositories/anomalyHistoryRepository.js'
+import { isConnectionError, parseJsonSafely } from '../utils/httpClient.js'
 
 const DEFAULT_MAX_CACHE_ENTRIES = 500
-
-function isConnectionError(error) {
-  if (error instanceof TypeError) {
-    return true
-  }
-  const code = error?.cause?.code || error?.code
-  return [
-    'ECONNREFUSED',
-    'ENOTFOUND',
-    'ECONNRESET',
-    'EHOSTUNREACH',
-    'ETIMEDOUT',
-  ].includes(code)
-}
-
-async function parseJsonSafely(response) {
-  const contentType = response.headers.get('content-type') || ''
-  if (!contentType.includes('application/json')) {
-    return null
-  }
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
-}
 
 function normalizeMetricsInput(metrics) {
   return {
