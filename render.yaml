@@ -9,6 +9,7 @@ services:
   - type: web
     name: 6gnetai-ml-service
     runtime: python
+    plan: free
     rootDir: ml-service
     buildCommand: pip install -r requirements.txt && python scripts/setup_models.py
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -24,6 +25,7 @@ services:
   - type: web
     name: 6gnetai-backend
     runtime: node
+    plan: free
     rootDir: backend
     buildCommand: npm install
     startCommand: npm start
