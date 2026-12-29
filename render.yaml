@@ -1,0 +1,57 @@
+# Render Blueprint for 6GNetAI backend & Python ML service.
+# Important:
+# - Never hardcode production URLs or secrets here.
+# - After services are created, fill in the sync: false environment variables
+#   in the Render Dashboard (and set VITE_API_URL in Vercel).
+# - Storage and caching in the Express backend are currently in-memory and reset on restart.
+
+services:
+  - type: web
+    name: 6gnetai-ml-service
+    runtime: python
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt && python scripts/setup_models.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: 6gnetai-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CROSS_ORIGIN_RESOURCE_POLICY
+        value: cross-origin
+      - key: CLIENT_URL
+        sync: false
+      - key: ML_SERVICE_URL
+        sync: false
+      - key: ML_SERVICE_TIMEOUT_MS
+        value: "5000"
+      - key: JSON_BODY_LIMIT
+        value: 16kb
+      - key: API_RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: API_RATE_LIMIT_MAX
+        value: "120"
+      - key: ML_RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: ML_RATE_LIMIT_MAX
+        value: "30"
+      - key: NETWORK_HISTORY_MAX_RECORDS
+        value: "1000"
+      - key: ANOMALY_CACHE_TTL_MS
+        value: "30000"
