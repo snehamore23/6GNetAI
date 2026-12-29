@@ -1,51 +1,56 @@
 # 6GNetAI ML Service
 
-Python FastAPI service powering 6GNetAI's **4-class network condition classification** (`Logistic Regression`) and **anomaly detection** (`Isolation Forest`).
+Python FastAPI service powering 6GNetAI's **4-class network condition classification** (`Logistic Regression`) and **unsupervised anomaly detection** (`Isolation Forest`).
+
+For full project context, evaluation metrics, and architecture, see the root [README.md](../README.md).
 
 ## Folder Structure
 
 ```text
 ml-service/
 ├── app/
-│   ├── main.py                      # FastAPI entry point & startup loader
+│   ├── main.py                      # FastAPI entry point, CORS & startup loader
 │   ├── routes/
-│   │   ├── health.py                # GET /api/health
+│   │   ├── health.py                # GET /api/health & GET /api/ready
 │   │   ├── prediction.py            # POST /api/predict
 │   │   └── anomaly.py               # POST /api/anomaly-detection
 │   ├── schemas/
-│   │   ├── prediction.py
+│   │   ├── prediction.py            # Pydantic request/response schemas
 │   │   └── anomaly.py
 │   └── services/
 │       ├── model_service.py         # Logistic Regression inference
 │       └── anomaly_service.py       # Isolation Forest inference
 ├── data/
 │   └── network_dataset.csv          # Synthetic dataset (1,200 rows)
-├── models/                          # Saved .joblib artifacts (gitignored) & JSON reports
+├── models/                          # Generated .joblib artifacts (gitignored) & JSON reports
 ├── scripts/
 │   ├── generate_dataset.py          # Optional: regenerate synthetic dataset
 │   ├── preprocess_dataset.py        # Step 1: scaler, label encoder & metadata
 │   ├── train_model.py               # Step 2: train & select classifier
 │   ├── train_anomaly_model.py       # Step 3: train Isolation Forest detector
 │   └── setup_models.py              # One-command runner for Steps 1–3
+├── tests/
+│   └── test_ml_api.py               # Pytest API & service test suite
 ├── .env.example
 ├── .gitignore
 ├── README.md
-└── requirements.txt
+├── requirements.txt                 # Pinned runtime dependencies
+└── requirements-dev.txt             # Runtime + pytest & httpx
 ```
 
-## Fresh Clone Setup (Windows PowerShell)
+## Fresh Clone Setup & Model Generation
 
-Generated `.joblib` model files are excluded from Git. Create the virtual environment, install dependencies, and generate all required model artifacts before starting FastAPI:
+Generated `.joblib` model files are intentionally excluded from Git. Create a virtual environment, install pinned dependencies, and build all required model artifacts before starting FastAPI:
 
 ```powershell
 cd ml-service
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1       # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/setup_models.py
 ```
 
-`setup_models.py` runs the existing scripts in exact dependency order:
+`setup_models.py` runs the training pipeline in dependency order:
 1. `scripts/preprocess_dataset.py` → `scaler.joblib`, `label_encoder.joblib`, `preprocessing_metadata.json`
 2. `scripts/train_model.py` → `best_model.joblib`, `model_evaluation_report.json`
 3. `scripts/train_anomaly_model.py` → `anomaly_model.joblib`, `anomaly_evaluation_report.json`
@@ -62,13 +67,45 @@ python scripts/train_model.py
 python scripts/train_anomaly_model.py
 ```
 
+## Environment Variables (`.env.example`)
+
+`uvicorn` reads environment variables directly from the process environment:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Host interface for `uvicorn` |
+| `PORT` | `8000` | Port for `uvicorn` |
+| `ENVIRONMENT` | `development` | Environment label |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:5000` | Comma-separated CORS origins |
+
+For production hosting (e.g., Render), configure these in the platform environment settings and start with:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
 ## Run Locally
 
 ```powershell
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-- Health check: `http://127.0.0.1:8000/api/health`
+- Liveness check: `GET http://127.0.0.1:8000/api/health`
+- Readiness check (verifies both models loaded, returns `503` otherwise): `GET http://127.0.0.1:8000/api/ready`
 - Classification API: `POST http://127.0.0.1:8000/api/predict`
 - Anomaly detection API: `POST http://127.0.0.1:8000/api/anomaly-detection`
-- Interactive docs (Swagger UI): `http://127.0.0.1:8000/docs`
+- Interactive Swagger UI: `http://127.0.0.1:8000/docs`
+
+### Input Validation & Error Handling
+
+Both `POST` endpoints validate the five numeric features (`download_speed >= 0`, `upload_speed >= 0`, `latency > 0`, `0 <= packet_loss <= 100`, `0 <= bandwidth_usage <= 100`) and reject `NaN`/`Infinity` values with HTTP `422` JSON responses.
+
+## Testing
+
+```powershell
+cd ml-service
+pip install -r requirements-dev.txt
+pytest
+```
+
+Evaluation reports generated by the training scripts are saved at `models/model_evaluation_report.json` and `models/anomaly_evaluation_report.json`.
