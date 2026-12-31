@@ -34,6 +34,9 @@ const CongestionPanel = lazy(() => import('./components/CongestionPanel'))
 const ConnectedDevicesPanel = lazy(
   () => import('./components/ConnectedDevicesPanel'),
 )
+const ManualNetworkPredictionPanel = lazy(
+  () => import('./components/ManualNetworkPredictionPanel'),
+)
 const NetworkAnalyticsPanel = lazy(
   () => import('./components/NetworkAnalyticsPanel'),
 )
@@ -362,6 +365,12 @@ function App() {
               </section>
 
               <section>
+                <Suspense fallback={<PanelFallback label="Loading manual prediction panel..." />}>
+                  <ManualNetworkPredictionPanel />
+                </Suspense>
+              </section>
+
+              <section>
                 <Suspense fallback={<PanelFallback label="Loading devices panel..." />}>
                   <ConnectedDevicesPanel
                     devices={deviceState.devices}
@@ -419,17 +428,22 @@ function App() {
           )}
 
           {activeTab === 'predictions' && (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-              <div className="xl:col-span-2">
-                <Suspense fallback={<PanelFallback label="Loading AI prediction panel..." />}>
-                  <CongestionPanel
-                    currentBandwidth={latest?.bandwidth ?? null}
-                    predictionState={mlPrediction}
-                  />
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+                <div className="xl:col-span-2">
+                  <Suspense fallback={<PanelFallback label="Loading AI prediction panel..." />}>
+                    <CongestionPanel
+                      currentBandwidth={latest?.bandwidth ?? null}
+                      predictionState={mlPrediction}
+                    />
+                  </Suspense>
+                </div>
+                <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
+                  <NetworkHealthPanel healthState={networkHealth} />
                 </Suspense>
               </div>
-              <Suspense fallback={<PanelFallback label="Loading health panel..." />}>
-                <NetworkHealthPanel healthState={networkHealth} />
+              <Suspense fallback={<PanelFallback label="Loading manual prediction panel..." />}>
+                <ManualNetworkPredictionPanel />
               </Suspense>
             </div>
           )}
