@@ -143,23 +143,28 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
         </div>
       )}
 
-      {/* Confirmed Isolation Forest anomaly warning (ONLY when strictly true) */}
-      {anomalyDetected === true && (
-        <div
-          role="alert"
-          className="mb-3 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
-        >
-          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
-          <span>Anomaly confirmed by Isolation Forest ML service.</span>
-        </div>
-      )}
-
-      {/* Transparent note when anomaly service is unavailable */}
-      {health && anomalyDetected === null && (
-        <p className="mb-3 rounded-lg border border-navy-700/80 bg-navy-900/60 px-3 py-1.5 text-[11px] text-slate-400">
-          AI anomaly check unavailable — score calculated from network metrics only.
-        </p>
-      )}
+      {/* Fixed-height anomaly status slot prevents 5s polling from shifting sections below */}
+      <div className="mb-3 flex h-12 items-center">
+        {anomalyDetected === true ? (
+          <div
+            role="alert"
+            className="flex w-full items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-[11px] leading-tight text-rose-200"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>Anomaly confirmed by Isolation Forest ML service.</span>
+          </div>
+        ) : health && anomalyDetected === null ? (
+          <p className="w-full rounded-lg border border-navy-700/80 bg-navy-900/60 px-3 py-2 text-[11px] leading-tight text-slate-400">
+            AI anomaly check unavailable — score calculated from metrics only.
+          </p>
+        ) : (
+          <p className="w-full rounded-lg border border-navy-700/60 bg-navy-900/40 px-3 py-2 text-[11px] leading-tight text-slate-400">
+            {health
+              ? 'No anomaly confirmed by Isolation Forest ML service.'
+              : 'Checking Isolation Forest anomaly status...'}
+          </p>
+        )}
+      </div>
 
       {/* Radial score gauge */}
       <div className="relative mx-auto h-40 w-40">
@@ -234,14 +239,14 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
         })}
       </div>
 
-      {/* Intelligent recommendations */}
-      {recommendations.length > 0 && (
-        <div className="mt-4 space-y-2 border-t border-navy-700/80 pt-4">
-          <p className="text-xs font-semibold text-slate-300">
-            Recommendations
-          </p>
-          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-            {recommendations.map((rec) => {
+      {/* Fixed-height scrollable recommendations keep panel height stable during polling */}
+      <div className="mt-4 space-y-2 border-t border-navy-700/80 pt-4">
+        <p className="text-xs font-semibold text-slate-300">
+          Recommendations
+        </p>
+        <div className="h-48 space-y-2 overflow-y-auto pr-1">
+          {recommendations.length > 0 ? (
+            recommendations.map((rec) => {
               const style = SEVERITY_STYLES[rec.severity] ?? SEVERITY_STYLES.info
               const Icon = style.icon
               return (
@@ -263,10 +268,16 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
                   <p>{rec.message}</p>
                 </div>
               )
-            })}
-          </div>
+            })
+          ) : (
+            <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-navy-700/70 bg-navy-900/40 px-3 text-center text-[11px] text-slate-400">
+              {loading
+                ? 'Generating recommendations...'
+                : 'No recommendations available.'}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }
