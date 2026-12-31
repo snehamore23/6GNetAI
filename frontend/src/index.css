@@ -18,6 +18,10 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Prevent browser scroll anchoring from jumping the page when polled panels above resize */
+    overflow-anchor: none;
+    /* Keep focused inputs clear of the sticky 64px topbar during keyboard navigation */
+    scroll-padding-top: 5rem;
   }
 
   body {

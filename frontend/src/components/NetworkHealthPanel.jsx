@@ -240,7 +240,7 @@ function NetworkHealthPanel({ healthState = DEFAULT_HEALTH_STATE }) {
           <p className="text-xs font-semibold text-slate-300">
             Recommendations
           </p>
-          <div className="space-y-2">
+          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
             {recommendations.map((rec) => {
               const style = SEVERITY_STYLES[rec.severity] ?? SEVERITY_STYLES.info
               const Icon = style.icon

@@ -159,7 +159,7 @@ function ManualNetworkPredictionPanel() {
   const hasAnyInput = Object.values(values).some((val) => String(val).trim() !== '')
 
   return (
-    <div className="card-surface rounded-2xl p-5">
+    <div className="card-surface scroll-mt-20 rounded-2xl p-5 [overflow-anchor:none]">
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -222,11 +222,15 @@ function ManualNetworkPredictionPanel() {
                         : 'border-navy-700 focus:border-neon-blue/60'
                     }`}
                   />
-                  {errorMsg && (
-                    <p id={errorId} className="text-[11px] text-rose-300">
-                      {errorMsg}
-                    </p>
-                  )}
+                  <p
+                    id={errorId}
+                    className={`min-h-4 text-[11px] leading-4 ${
+                      errorMsg ? 'text-rose-300' : 'invisible select-none'
+                    }`}
+                    aria-hidden={!errorMsg}
+                  >
+                    {errorMsg || '\u00A0'}
+                  </p>
                 </div>
               )
             })}
@@ -251,16 +255,15 @@ function ManualNetworkPredictionPanel() {
               )}
             </button>
 
-            {(hasAnyInput || result || requestError) && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-navy-700 bg-navy-900 px-3.5 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-neon-blue/50 hover:text-white"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={!hasAnyInput && !result && !requestError}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-navy-700 bg-navy-900 px-3.5 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-neon-blue/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-navy-700 disabled:hover:text-slate-300"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset</span>
+            </button>
           </div>
 
           {requestError && (
