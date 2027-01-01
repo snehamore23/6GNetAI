@@ -19,6 +19,11 @@ import {
 } from '../services/networkHealthService.js'
 import { generateNetworkInsights } from '../services/networkInsightsService.js'
 import { AnomalyDetectionClient } from '../services/anomalyDetectionClient.js'
+import {
+  NETWORK_SCENARIOS,
+  NetworkScenarioManager,
+  generateMetricForScenario,
+} from '../services/networkScenarioService.js'
 
 const VALID_METRICS = {
   downloadSpeed: 760,
@@ -290,5 +295,61 @@ describe('AnomalyDetectionClient Caching & Deduplication', () => {
     const recovered = await client.detect(other)
     assert.equal(recovered.ok, true)
     assert.equal(recovered.data.classification, 'Normal')
+  })
+})
+
+describe('Network Scenario Simulator Service', () => {
+  it('supports all five required scenarios with validated metrics within defined ranges', () => {
+    const ids = NETWORK_SCENARIOS.map((s) => s.id)
+    assert.deepEqual(ids, [
+      'normal',
+      'high_traffic',
+      'critical_congestion',
+      'latency_spike',
+      'packet_loss',
+    ])
+
+    for (const scenario of NETWORK_SCENARIOS) {
+      for (let i = 0; i < 10; i += 1) {
+        const m = generateMetricForScenario(scenario.id)
+        assert.equal(validateNetworkMetric(m).isValid, true)
+        assert.ok(m.downloadSpeed >= scenario.ranges.downloadSpeed[0] - 0.01 && m.downloadSpeed <= scenario.ranges.downloadSpeed[1] + 0.01)
+        assert.ok(m.uploadSpeed >= scenario.ranges.uploadSpeed[0] - 0.01 && m.uploadSpeed <= scenario.ranges.uploadSpeed[1] + 0.01)
+        assert.ok(m.latency >= scenario.ranges.latency[0] - 0.01 && m.latency <= scenario.ranges.latency[1] + 0.01)
+        assert.ok(m.packetLoss >= scenario.ranges.packetLoss[0] - 0.01 && m.packetLoss <= scenario.ranges.packetLoss[1] + 0.01)
+        assert.ok(m.bandwidthUsage >= scenario.ranges.bandwidthUsage[0] - 0.01 && m.bandwidthUsage <= scenario.ranges.bandwidthUsage[1] + 0.01)
+      }
+    }
+  })
+
+  it('starts, reflects active scenario, rejects invalid ids, and resets cleanly', () => {
+    const manager = new NetworkScenarioManager()
+    assert.equal(manager.getState().active, false)
+    assert.equal(manager.getState().mode, 'default')
+
+    const started = manager.startScenario('latency_spike')
+    assert.equal(started.active, true)
+    assert.equal(started.mode, 'scenario')
+    assert.equal(started.scenario.id, 'latency_spike')
+    assert.ok(started.startedAt)
+
+    const metric = manager.generateCurrentMetric()
+    assert.ok(metric.latency >= 55)
+    assert.equal(metric.networkStatus, 'Critical')
+
+    assert.throws(
+      () => manager.startScenario('unknown_scenario'),
+      (err) => err.statusCode === 400
+    )
+    assert.throws(
+      () => manager.startScenario('__proto__'),
+      (err) => err.statusCode === 400
+    )
+
+    const reset = manager.resetScenario()
+    assert.equal(reset.active, false)
+    assert.equal(reset.mode, 'default')
+    assert.equal(reset.scenario, null)
+    assert.equal(reset.startedAt, null)
   })
 })

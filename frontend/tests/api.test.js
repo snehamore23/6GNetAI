@@ -16,6 +16,9 @@ import {
   getNetworkHistory,
   getNetworkInsights,
   getNetworkMetrics,
+  getScenarioStatus,
+  resetScenario,
+  startScenario,
 } from '../src/services/api.js'
 
 const originalFetch = globalThis.fetch
@@ -146,5 +149,21 @@ describe('Frontend API Service', () => {
       () => apiRequest('/health', { signal: controller.signal }),
       (err) => err.name === 'AbortError',
     )
+  })
+
+  it('calls scenario simulator status, start, and reset endpoints cleanly', async () => {
+    const calls = mockJsonFetch({ success: true, data: {} })
+
+    await getScenarioStatus()
+    await startScenario('latency_spike')
+    await resetScenario()
+
+    assert.equal(calls.length, 3)
+    assert.equal(calls[0].url, `${API_BASE_URL}/network/scenario`)
+    assert.equal(calls[1].url, `${API_BASE_URL}/network/scenario/start`)
+    assert.equal(calls[1].options.method, 'POST')
+    assert.deepEqual(JSON.parse(calls[1].options.body), { scenario: 'latency_spike' })
+    assert.equal(calls[2].url, `${API_BASE_URL}/network/scenario/reset`)
+    assert.equal(calls[2].options.method, 'POST')
   })
 })

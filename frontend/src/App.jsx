@@ -24,6 +24,7 @@ import { useNetworkAnalytics } from './hooks/useNetworkAnalytics'
 import { useNetworkData } from './hooks/useNetworkData'
 import { useNetworkHealth } from './hooks/useNetworkHealth'
 import { useNetworkInsights } from './hooks/useNetworkInsights'
+import { useNetworkScenario } from './hooks/useNetworkScenario'
 
 // Lazy-load secondary dashboard panels to split bundles and speed initial paint
 const AnomalyAlertsPanel = lazy(() => import('./components/AnomalyAlertsPanel'))
@@ -43,6 +44,9 @@ const NetworkAnalyticsPanel = lazy(
 const NetworkHealthPanel = lazy(() => import('./components/NetworkHealthPanel'))
 const NetworkInsightsPanel = lazy(
   () => import('./components/NetworkInsightsPanel'),
+)
+const NetworkScenarioPanel = lazy(
+  () => import('./components/NetworkScenarioPanel'),
 )
 
 function PanelFallback({ label = 'Loading panel...' }) {
@@ -100,9 +104,12 @@ function App() {
     metricsLoading,
     metricsError,
     deviceState,
+    recordMetric,
     refreshNow,
     retryAll,
   } = useNetworkData({ isPolling: isSimulating })
+
+  const networkScenario = useNetworkScenario({ onMetricUpdate: recordMetric })
 
   const handleAcknowledgeAlert = useCallback((id) => {
     setAlerts((prev) =>
@@ -307,6 +314,32 @@ function App() {
             </div>
           )}
 
+          {/* Active scenario indicator banner (visible across all tabs when active) */}
+          {networkScenario.isScenarioActive && networkScenario.activeScenario && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neon-purple/40 bg-neon-purple/10 px-4 py-2 text-xs text-purple-100">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-neon-purple" />
+                <span>
+                  Scenario Simulator Active:{' '}
+                  <strong className="text-white">
+                    {networkScenario.activeScenario.name}
+                  </strong>{' '}
+                  (simulated backend metrics)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={networkScenario.reset}
+                disabled={networkScenario.actionLoading !== null}
+                className="rounded-lg border border-neon-purple/45 bg-neon-purple/20 px-3 py-1 font-medium text-purple-100 transition-colors hover:bg-neon-purple/30 disabled:opacity-50"
+              >
+                {networkScenario.actionLoading === 'reset'
+                  ? 'Resetting...'
+                  : 'Reset Simulation'}
+              </button>
+            </div>
+          )}
+
           {/* Mobile & tablet simulation notice (pill badge shown on lg+) */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 lg:hidden">
             <span>Simulated backend data — not live 6G connectivity</span>
@@ -367,6 +400,12 @@ function App() {
               <section>
                 <Suspense fallback={<PanelFallback label="Loading manual prediction panel..." />}>
                   <ManualNetworkPredictionPanel />
+                </Suspense>
+              </section>
+
+              <section>
+                <Suspense fallback={<PanelFallback label="Loading scenario simulator..." />}>
+                  <NetworkScenarioPanel scenarioState={networkScenario} />
                 </Suspense>
               </section>
 

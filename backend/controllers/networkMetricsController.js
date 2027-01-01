@@ -1,15 +1,16 @@
 import { SAMPLE_DEVICES } from '../data/sampleDevices.js'
 import { networkMetricsHistoryRepository } from '../repositories/networkMetricsHistoryRepository.js'
-import { generateNetworkMetric } from '../services/networkDataGenerator.js'
+import { networkScenarioManager } from '../services/networkScenarioService.js'
 
 /**
  * Network metrics controller.
- * Generates a fresh simulated network reading on each request, records it in
- * the bounded in-memory history store, and returns it in a consistent JSON envelope.
+ * Generates a fresh simulated network reading on each request (respecting any
+ * active scenario from the Network Scenario Simulator), records it in the
+ * bounded in-memory history store, and returns it in a consistent JSON envelope.
  */
 export async function getNetworkMetrics(req, res, next) {
   try {
-    const metrics = generateNetworkMetric()
+    const metrics = networkScenarioManager.generateCurrentMetric()
 
     // Persist reading without letting history errors break live monitoring
     try {
@@ -30,11 +31,11 @@ export async function getNetworkMetrics(req, res, next) {
 
 /**
  * Bandwidth monitoring controller.
- * Reuses generateNetworkMetric() and returns only bandwidth-related fields.
+ * Reuses the active scenario (or default generateNetworkMetric()) and returns only bandwidth-related fields.
  */
 export function getBandwidthMetrics(req, res, next) {
   try {
-    const metrics = generateNetworkMetric()
+    const metrics = networkScenarioManager.generateCurrentMetric()
 
     res.status(200).json({
       success: true,
@@ -54,11 +55,11 @@ export function getBandwidthMetrics(req, res, next) {
 
 /**
  * Latency monitoring controller.
- * Reuses generateNetworkMetric() and returns only latency-related fields.
+ * Reuses the active scenario (or default generateNetworkMetric()) and returns only latency-related fields.
  */
 export function getLatencyMetrics(req, res, next) {
   try {
-    const metrics = generateNetworkMetric()
+    const metrics = networkScenarioManager.generateCurrentMetric()
 
     res.status(200).json({
       success: true,

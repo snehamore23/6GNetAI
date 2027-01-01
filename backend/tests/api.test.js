@@ -329,4 +329,87 @@ describe('Backend REST API Integration Tests', () => {
       rlProc.kill('SIGTERM')
     }
   })
+
+  it('supports starting, polling, validating, and resetting network scenarios', async () => {
+    stubMode = 'ok'
+    const initial = await (await fetch(`${baseUrl}/api/network/scenario`)).json()
+    assert.equal(initial.success, true)
+    assert.equal(initial.data.active, false)
+    assert.equal(initial.data.scenarios.length, 5)
+
+    // Reject missing, unknown, and forbidden keys
+    const missing = await fetch(`${baseUrl}/api/network/scenario/start`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({}),
+    })
+    assert.equal(missing.status, 400)
+
+    const invalid = await fetch(`${baseUrl}/api/network/scenario/start`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ scenario: 'invalid_mode' }),
+    })
+    assert.equal(invalid.status, 400)
+
+    const proto = await fetch(`${baseUrl}/api/network/scenario/start`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: '{"scenario":"normal","__proto__":{"pollute":true}}',
+    })
+    assert.equal(proto.status, 400)
+
+    // Start Latency Spike and verify GET /api/network/metrics reflects it
+    const startLatRes = await fetch(`${baseUrl}/api/network/scenario/start`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ scenario: 'latency_spike' }),
+    })
+    assert.equal(startLatRes.status, 200)
+    const startLat = await startLatRes.json()
+    assert.equal(startLat.data.active, true)
+    assert.equal(startLat.data.scenario.id, 'latency_spike')
+    assert.ok(startLat.data.metric.latency >= 55)
+
+    const polledLat = await (await fetch(`${baseUrl}/api/network/metrics`)).json()
+    assert.ok(polledLat.data.latency >= 55)
+
+    // Verify existing ML prediction & anomaly detection accept scenario metrics
+    const anomalyRes = await fetch(`${baseUrl}/api/ml/anomaly-detection`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        download_speed: polledLat.data.downloadSpeed,
+        upload_speed: polledLat.data.uploadSpeed,
+        latency: polledLat.data.latency,
+        packet_loss: polledLat.data.packetLoss,
+        bandwidth_usage: polledLat.data.bandwidthUsage,
+      }),
+    })
+    assert.equal(anomalyRes.status, 200)
+    assert.equal((await anomalyRes.json()).anomaly_detected, true)
+
+    // Start Packet Loss scenario
+    const startLoss = await (
+      await fetch(`${baseUrl}/api/network/scenario/start`, {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ scenario: 'packet_loss' }),
+      })
+    ).json()
+    assert.equal(startLoss.data.scenario.id, 'packet_loss')
+    assert.ok(startLoss.data.metric.packetLoss >= 4.5)
+
+    // Reset back to default mode with a Normal metric
+    const resetRes = await fetch(`${baseUrl}/api/network/scenario/reset`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+    })
+    assert.equal(resetRes.status, 200)
+    const resetBody = await resetRes.json()
+    assert.equal(resetBody.data.active, false)
+    assert.equal(resetBody.data.mode, 'default')
+    assert.equal(resetBody.data.scenario, null)
+    assert.equal(resetBody.data.metric.networkStatus, 'Normal')
+  })
 })

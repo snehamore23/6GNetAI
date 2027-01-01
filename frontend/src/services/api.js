@@ -218,3 +218,43 @@ export function getNetworkHealth(options = {}) {
 export function getNetworkInsights(options = {}) {
   return apiRequest('/network/insights', options)
 }
+
+/**
+ * Fetches available simulated scenarios and the currently active scenario
+ * state from the backend (GET /api/network/scenario).
+ */
+export function getScenarioStatus(options = {}) {
+  return apiRequest('/network/scenario', options)
+}
+
+/**
+ * Starts a simulated network scenario on the backend (POST /api/network/scenario/start).
+ */
+export function startScenario(scenarioId, options = {}) {
+  const { headers, ...restOptions } = options
+  return apiRequest('/network/scenario/start', {
+    ...restOptions,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify({ scenario: scenarioId }),
+  })
+}
+
+/**
+ * Resets the simulated network scenario back to default mode
+ * (POST /api/network/scenario/reset).
+ */
+export function resetScenario(options = {}) {
+  const { headers, ...restOptions } = options
+  return apiRequest('/network/scenario/reset', {
+    ...restOptions,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+  })
+}

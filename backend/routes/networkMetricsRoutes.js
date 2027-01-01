@@ -11,6 +11,11 @@ import {
   getLatencyMetrics,
   getNetworkMetrics,
 } from '../controllers/networkMetricsController.js'
+import {
+  getScenarioStatus,
+  resetNetworkScenario,
+  startNetworkScenario,
+} from '../controllers/networkScenarioController.js'
 
 const router = Router()
 
@@ -37,5 +42,14 @@ router.get('/health', getNetworkHealth)
 
 // GET /api/network/insights
 router.get('/insights', getNetworkInsights)
+
+// GET /api/network/scenario
+router.get('/scenario', getScenarioStatus)
+
+// POST /api/network/scenario/start
+router.post('/scenario/start', startNetworkScenario)
+
+// POST /api/network/scenario/reset
+router.post('/scenario/reset', resetNetworkScenario)
 
 export default router

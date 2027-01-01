@@ -232,6 +232,25 @@ export function useNetworkData({ isPolling }) {
     }
   }, [isPolling, fetchMetrics, fetchDevices])
 
+  const recordMetric = useCallback((metric) => {
+    if (!metric) return
+    const point = toChartPoint(metric)
+    hasMetricsRef.current = true
+    setMetrics((prev) => [...prev, point].slice(-MAX_HISTORY_POINTS))
+    setMetricsError(null)
+    setMetricsLoading(false)
+    setBackendStatus((prev) =>
+      prev.status === 'connected'
+        ? { ...prev, lastChecked: new Date().toLocaleTimeString() }
+        : {
+            status: 'connected',
+            data: prev.data,
+            error: null,
+            lastChecked: new Date().toLocaleTimeString(),
+          },
+    )
+  }, [])
+
   const refreshNow = useCallback(() => {
     fetchMetrics({ silent: hasMetricsRef.current })
     fetchDevices({ silent: hasDevicesRef.current })
@@ -249,6 +268,7 @@ export function useNetworkData({ isPolling }) {
     metricsLoading,
     metricsError,
     deviceState,
+    recordMetric,
     refreshNow,
     retryAll,
   }
